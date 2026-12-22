@@ -126,7 +126,7 @@ td { padding-left: .75rem; white-space: nowrap; }
 .small { padding: .8rem 1.1rem; font-size: .95rem; line-height: 1.45; color: #57506F; }
 /* Desktop windows are scaled to the space there is (demos.js sets the sizes). */
 .scaled { position: relative; flex: 1; min-height: 0; overflow: hidden; background: #0b1013; }
-.scaled iframe { position: absolute; inset: 0 auto auto 0; transform-origin: 0 0; }
+.scaled iframe { position: absolute; inset: 0 auto auto 0; height: 100%; transform-origin: 0 0; }
 .desk { display: grid; place-items: start center; flex: 1; min-height: 0; padding: 1.5rem; background: url(images/yard.svg) center / cover #2B2152; }
 .desk .scaled { background: none; outline: 1px solid rgb(255 255 255 / .25); outline-offset: -1px; border-radius: 12px; backdrop-filter: blur(16px); box-shadow: 0 24px 70px rgb(0 0 0 / .6); transition: height .4s cubic-bezier(.2, .8, .2, 1); }
 

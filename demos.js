@@ -35,7 +35,7 @@ function routingApp() {
   }));
 }
 
-/* ---------- LogiQuery: the live app, on request ---------- */
+/* ---------- LogiQuery: the live app ---------- */
 
 function logiqueryApp() {
   fillWindow(byId('logiquery-app').querySelector('.scaled'));

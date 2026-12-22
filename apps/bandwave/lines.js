@@ -10,14 +10,16 @@ function createLines(canvas) {
     uniform vec2 size;
     varying vec2 at; varying vec3 edge; varying vec4 colour;
     void main() { at = p; edge = e; colour = c; gl_Position = vec4(p.x / size.x * 2. - 1., 1. - p.y / size.y * 2., 0., 1.); }`;
-  // Coverage ramps over the soft width around the edge: one pixel for a crisp line, wider for one out of focus.
+  // A line has blurred edges, at least 0.8 pixels each way. With the app's one-pixel edges a thin line got brighter
+  // and dimmer as it slid between pixels, and moving waves shimmered.
   // Everything also fades out near the top and bottom (fade), and near the left and right (side).
   const LINE_FS = `
     precision highp float;
     varying vec2 at; varying vec3 edge; varying vec4 colour;
     uniform vec3 fade; uniform vec3 side;
+    float upTo(float x) { return 1. / (1. + exp(clamp(-1.7 * x, -40., 40.))); } // the area under a bell curve
     void main() {
-      float cover = clamp((edge.y + edge.z * .5 - abs(edge.x)) / edge.z, 0., 1.);
+      float cover = upTo((edge.y - edge.x) / edge.z) - upTo((-edge.y - edge.x) / edge.z);
       if (fade.z > 0.) cover *= clamp((at.y - fade.x) / fade.z, 0., 1.) * clamp((fade.y - at.y) / fade.z, 0., 1.);
       if (side.z > 0.) cover *= clamp((at.x - side.x) / side.z, 0., 1.) * clamp((side.y - at.x) / side.z, 0., 1.);
       gl_FragColor = colour * cover;
@@ -117,16 +119,16 @@ function createLines(canvas) {
   function line(points, half, soft, colour, scale, dx = 0, dy = 0) {
     const n = points.length / 2;
     if (n < 2 || colour[3] <= 0) return;
-    soft = Math.max(1, soft * scale); half *= scale;
-    const reach = half + soft;
+    half *= scale;
+    const blur = Math.max(0.8, soft * scale * 0.29), reach = half + blur * 3.5; // 0.29: the same spread as the app's straight ramp
     let lx, ly, rx, ry;
     for (let k = 0; k < n; k++) {
       const a = Math.max(0, k - 1) * 2, b = Math.min(n - 1, k + 1) * 2;
       const tx = points[b] - points[a], ty = points[b + 1] - points[a + 1], length = Math.hypot(tx, ty) || 1;
       const x = (points[k * 2] + dx) * scale, y = (points[k * 2 + 1] + dy) * scale, nx = -ty / length * reach, ny = tx / length * reach;
       if (k) {
-        vertex(lx, ly, -reach, half, soft, colour); vertex(rx, ry, reach, half, soft, colour); vertex(x - nx, y - ny, -reach, half, soft, colour);
-        vertex(rx, ry, reach, half, soft, colour); vertex(x + nx, y + ny, reach, half, soft, colour); vertex(x - nx, y - ny, -reach, half, soft, colour);
+        vertex(lx, ly, -reach, half, blur, colour); vertex(rx, ry, reach, half, blur, colour); vertex(x - nx, y - ny, -reach, half, blur, colour);
+        vertex(rx, ry, reach, half, blur, colour); vertex(x + nx, y + ny, reach, half, blur, colour); vertex(x - nx, y - ny, -reach, half, blur, colour);
       }
       lx = x - nx; ly = y - ny; rx = x + nx; ry = y + ny;
     }

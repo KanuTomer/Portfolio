@@ -110,7 +110,7 @@ const blurOf = (line) => ease(clamp((away(line) - 0.3) / 0.7, 0, 1)); // the out
 const ALPHA = { ambient: 0.46, cancelling: 0.34, off: 0.05 };
 const field = Array.from({ length: LINES }, () => ({ now: [], from: [], to: [], alpha: 0, fromAlpha: 0, toAlpha: 0, points: [] }));
 const weights = field.map((_, i) => taper(i));
-let stage = { width: 0, height: 0, top: 0 }, blend = 1, ambientMix = 1, gap = 1, scale = 1, middleY = 0;
+let stage = { width: 0, height: 0, top: 0 }, blend = 1, ambientMix = 1, sway = Array(BANDS).fill(0), gap = 1, scale = 1, middleY = 0;
 
 function bendAt(curve, x) {
   const at = clamp((x + 1) / 2 * 5 - 0.5, 0, 4), i = Math.min(3, Math.floor(at));
@@ -149,18 +149,19 @@ function layoutStage() {
 function moveLines(now, seconds) {
   blend = Math.min(1, blend + seconds / 0.9);
   ambientMix += ((noise === 'ambient' ? 1 : 0) - ambientMix) * Math.min(1, seconds * 3);
-  const { width } = stage, centre = width / 2, { pulse } = listener;
+  const { width } = stage, centre = width / 2, follow = 1 - Math.exp(-seconds / 0.09);
+  listener.pulse.forEach((v, i) => { sway[i] += (v - sway[i]) * follow; }); // eases each beat in, or the lines tremble
   field.forEach((item, i) => {
     const depth = 1 - 0.3 * blurOf(i);
     for (let k = 0; k < item.now.length; k++) {
       const x = k * STEP - PAD, reach = Math.min(1, Math.abs(x - centre) / centre);
       item.now[k] = item.from[k] + (item.to[k] - item.from[k]) * ease(clamp(blend * 1.4 - 0.4 * (1 - reach), 0, 1));
       const at = clamp(((x - centre) / Math.max(width, 700) + 0.5) * BANDS - 0.5, 0, BANDS - 1.001), band = Math.floor(at);
-      const stir = pulse[band] + (pulse[band + 1] - pulse[band]) * ease(at - band);
+      const stir = sway[band] + (sway[band + 1] - sway[band]) * ease(at - band);
       const swell = (1 - ambientMix) * Math.sin(x * 0.011 + now * 2 + i * 0.8) + ambientMix * Math.sin(x * 0.023 + now * 2.2 + i * 0.8);
-      const sway = depth * (3.2 * Math.sin(x * 0.005 + now * 0.35 + i * 0.6) + Math.min(26, 0.5 + 24 * stir) * swell);
+      const lift = depth * (3.2 * Math.sin(x * 0.005 + now * 0.35 + i * 0.6) + Math.min(26, 0.5 + 24 * stir) * swell);
       item.points[k * 2] = x;
-      item.points[k * 2 + 1] = item.now[k] + sway * scale;
+      item.points[k * 2 + 1] = item.now[k] + lift * scale;
     }
     item.points.length = item.now.length * 2;
     item.alpha = item.fromAlpha + (item.toAlpha - item.fromAlpha) * ease(blend);
@@ -168,11 +169,11 @@ function moveLines(now, seconds) {
 }
 function drawStage(pixels) {
   const fade = Math.min(48, stage.height * 0.06), bottom = stage.top + stage.height;
-  const colour = [...spectrumColour(listener.phase), ease(glow) * (0.24 + 0.1 * Math.min(1, listener.energy * 1.4))];
+  const colour = [...spectrumColour(listener.phase), ease(glow) * (0.24 + 0.1 * Math.min(1, sway.reduce((a, b) => a + b) / BANDS * 1.4))];
   if (glow > 0) renderer.glow(field.map((item) => item.points), weights, { ...stage, pad: PAD, fades: [fade, Math.min(96, stage.height * 0.12)] }, colour, pixels);
   field.forEach((item, i) => {
     const ink = 0.949 * item.alpha;
-    renderer.line(item.points, (1.1 - 0.3 * blurOf(i)) / 2, 0.5 + 5 * blurOf(i), [ink, ink, ink, item.alpha], pixels);
+    renderer.line(item.points, (1.5 - 0.7 * blurOf(i)) / 2, 0.5 + 5 * blurOf(i), [ink, ink, ink, item.alpha], pixels);
   });
   renderer.draw(pixels, { top: stage.top, bottom, fade });
 }
