@@ -229,6 +229,16 @@ function startYard({ canvas, button, links }) {
     body.add(mesh);
     return mesh;
   });
+  // Invisible stand-ins to point at. They stay in the slot while the box itself lifts, or it would slip out from
+  // under the cursor, drop, be picked again and so on. A lifted one also covers where it has lifted to.
+  const RAISE = 0.6;
+  const targets = CONTAINERS.map(({ size }, n) => {
+    const target = new THREE.Mesh(new THREE.BoxGeometry(...size));
+    target.visible = false;
+    target.userData = { n };
+    body.add(target);
+    return target;
+  });
 
   /* Layout is measured only when it changes, never inside the frame loop. */
   let width = 0, height = 0, rect = null;
@@ -253,10 +263,11 @@ function startYard({ canvas, button, links }) {
   const ray = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
   let lean = 0, dragged = 0, pressed = null, probe = false, hot = -1, loaded = true;
+  let next = -1, waited = 0; // the box the cursor has moved to, and for how long
 
+  const isUp = (n) => hot >= 0 && (hot === n || CONTAINERS[n].on === hot);
   function setHot(n) {
-    if (n === hot) return;
-    hot = n;
+    hot = next = n;
     canvas.classList.toggle('on-box', n >= 0);
   }
   canvas.addEventListener('pointerenter', () => { rect = canvas.getBoundingClientRect(); });
@@ -303,10 +314,11 @@ function startYard({ canvas, button, links }) {
     links.append(link);
   });
 
-  canvas.addEventListener('pointerleave', () => { lean = 0; probe = false; setHot(-1); });
+  canvas.addEventListener('pointerleave', () => { lean = 0; probe = false; next = -1; waited = 0; });
   function pick() {
     ray.setFromCamera(pointer, camera);
-    const hit = ray.intersectObjects(boxes)[0];
+    if (hot >= 0 && ray.intersectObject(targets[hot]).length) return hot; // it keeps the cursor until the cursor leaves it
+    const hit = ray.intersectObjects(targets)[0];
     return hit ? hit.object.userData.n : -1;
   }
 
@@ -322,7 +334,14 @@ function startYard({ canvas, button, links }) {
 
   function update(dt) {
     clock += dt;
-    if (probe && !pressed) { setHot(pick()); probe = false; }
+    if (probe && !pressed) {
+      const n = pick();
+      if (n !== next) { next = n; waited = 0; }
+      probe = false;
+    }
+    // Crossing a box on the way to another one doesn't lift it.
+    waited += dt;
+    if (next !== hot && waited > 0.07) setHot(next);
 
     yaw = damp(yaw, dragged + lean + (still ? 0 : Math.sin(clock * 0.45) * 0.07), 5, dt);
     whole.rotation.y = yaw;
@@ -338,12 +357,16 @@ function startYard({ canvas, button, links }) {
       }
       if (s.t < 1) allIn = false;
 
-      const raised = s.t === 1 && (hot === s.n || (hot >= 0 && CONTAINERS[s.n].on === hot));
-      s.raise = damp(s.raise, raised ? 0.6 : 0, 11, dt);
+      const raised = s.t === 1 && isUp(s.n);
+      s.raise = damp(s.raise, raised ? RAISE : 0, 8, dt);
       const { position, rotation, scale } = poseOf(s.n, s.t, clock);
       mesh.position.set(position[0], position[1] + s.raise, position[2]);
       mesh.rotation.set(...rotation);
       mesh.scale.setScalar(scale);
+      const target = targets[s.n], { size } = CONTAINERS[s.n], extra = raised ? RAISE : 0;
+      target.position.set(position[0], position[1] + extra / 2, position[2]);
+      target.rotation.copy(mesh.rotation);
+      target.scale.set(scale, scale * (1 + extra / size[1]), scale);
     });
 
     // Suspension, in small fixed steps so it is stable at any frame rate.

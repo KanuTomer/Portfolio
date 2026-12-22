@@ -52,7 +52,7 @@ function createLines(canvas) {
     float noise(vec2 p) { p = fract(p * vec2(443.897, 441.423)); p += dot(p, p.yx + 19.19); return fract((p.x + p.y) * p.x); }
     void main() { gl_FragColor = vec4(vec3(noise(gl_FragCoord.xy + seed) * 1.5 / 255.), 0.); }`;
 
-  let programs, buffer, quad, halo, bloom, strokes, seed = 0;
+  let programs, buffer, quad, halo, bloom, strokes;
   let data = new Float32Array(1 << 17), used = 0;
 
   function program(vs, fs, attributes) {
@@ -179,9 +179,10 @@ function createLines(canvas) {
   }
 
   return {
-    // Matches the canvas to its size on the page, and clears it to black. Returns the pixels per CSS pixel.
-    begin(width, height) {
-      const scale = Math.min(2, devicePixelRatio || 1), w = Math.round(width * scale), h = Math.round(height * scale);
+    // Matches the canvas to the screen's own pixels, and clears it to black. The page shows this window larger or
+    // smaller than its layout (zoom), and lines resized afterwards would shimmer as they move. Returns the scale.
+    begin(width, height, zoom) {
+      const scale = Math.min(3, (devicePixelRatio || 1) * zoom), w = Math.round(width * scale), h = Math.round(height * scale);
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.clearColor(0, 0, 0, 1);
@@ -218,11 +219,10 @@ function createLines(canvas) {
     dither() {
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE);
-      [gl.FUNC_ADD, gl.FUNC_REVERSE_SUBTRACT].forEach((equation) => {
-        seed = (seed + 37.31) % 1000;
+      [gl.FUNC_ADD, gl.FUNC_REVERSE_SUBTRACT].forEach((equation, i) => {
         gl.blendEquation(equation);
         full(programs.grain, null, 0, 0, canvas.width, canvas.height);
-        gl.uniform1f(programs.grain.seed, seed);
+        gl.uniform1f(programs.grain.seed, 37.31 * (i + 1)); // the same noise every frame, so it never flickers
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       });
       gl.disable(gl.BLEND);

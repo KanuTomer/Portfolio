@@ -37,21 +37,8 @@ function routingApp() {
 
 /* ---------- LogiQuery: the live app, on request ---------- */
 
-// LogiQuery scrolls to its newest answer as it loads, and that scroll carries over to this page,
-// so it only loads once someone asks for it, and the page holds still while it does.
 function logiqueryApp() {
-  const poster = document.querySelector('#logiquery-app .poster');
-  poster.querySelector('button').addEventListener('click', () => {
-    const frame = Object.assign(document.createElement('iframe'), { className: 'logiquery-frame', src: 'https://logiquery.vercel.app', title: 'LogiQuery' });
-    const top = scrollY;
-    const hold = () => scrollTo({ top, behavior: 'instant' });
-    const release = () => removeEventListener('scroll', hold);
-    addEventListener('scroll', hold);
-    ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach((type) => addEventListener(type, release, { once: true, passive: true }));
-    frame.addEventListener('load', () => setTimeout(release, 2000));
-    poster.replaceWith(frame);
-    frame.focus({ preventScroll: true });
-  });
+  fillWindow(byId('logiquery-app').querySelector('.scaled'));
 }
 
 /* ---------- Bandwave: music that follows the app's EQ ---------- */
@@ -106,9 +93,13 @@ function bandwaveApp() {
   const app = byId('bandwave-app'), frame = app.querySelector('iframe'), button = byId('eq-play');
   let gains = [0, 0, 0, 0, 0, 0], player = null, playing = false, timer = 0, bins = null;
   fillWindow(app.querySelector('.scaled'));
+  // Its lines are drawn for the exact size they are shown at.
+  const sendZoom = () => { if (frame.offsetWidth) frame.contentWindow.postMessage({ type: 'zoom', zoom: frame.getBoundingClientRect().width / frame.offsetWidth }, '*'); };
+  new ResizeObserver(sendZoom).observe(frame);
 
   addEventListener('message', (event) => {
     if (event.source !== frame.contentWindow || event.data?.from !== 'bandwave') return;
+    sendZoom();
     const { curve } = event.data;
     if (!Array.isArray(curve) || curve.length !== gains.length || !curve.every(Number.isFinite)) return;
     gains = curve.map((g) => Math.max(-EQ_RANGE, Math.min(EQ_RANGE, g)));

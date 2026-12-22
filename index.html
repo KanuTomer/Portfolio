@@ -113,23 +113,12 @@
           </p>
           <details>
             <summary>How accurate is it?</summary>
-            <p>On 20 held-out questions, accuracy rose from 25% with table names alone to 100% with the full agent. The data is synthetic. Built with Python, FastAPI, React and PostgreSQL.</p>
+            <p>On 20 held-out questions, accuracy rose from 25% with table names alone to 100% with the full agent. On 30 harder ones it averages 74%. The data is synthetic. Built with Python, FastAPI, React and PostgreSQL.</p>
           </details>
         </div>
       </div>
       <div class="app" id="logiquery-app">
-        <div class="app-bar"><p>The first answer after a quiet spell can take up to a minute.</p></div>
-        <div class="poster">
-          <p class="ask">Which transporter has the highest late-delivery rate?</p>
-          <div class="reply" aria-hidden="true">
-            <ul><li style="--w:88%"></li><li style="--w:64%"></li><li style="--w:47%"></li><li style="--w:31%"></li></ul>
-            <pre><b>SELECT</b> transporters.name, …
-<b>FROM</b> shipments
-<b>JOIN</b> transporters …
-<b>ORDER BY</b> late_rate <b>DESC</b></pre>
-          </div>
-          <button class="button" type="button">Start LogiQuery</button>
-        </div>
+        <div class="scaled" data-width="960" data-height="815" data-narrow="340"><iframe src="https://logiquery.vercel.app" title="LogiQuery" loading="lazy"></iframe></div>
       </div>
     </section>
 
@@ -152,7 +141,7 @@
           <p>Rebuilt for the browser from the app’s own code, with simulated earbuds.</p>
           <button type="button" class="play" id="eq-play">Play music</button>
         </div>
-        <div class="scaled" data-width="1000" data-height="640" data-narrow="340"><iframe src="apps/bandwave/index.html" title="Bandwave" loading="lazy"></iframe></div>
+        <div class="scaled" data-width="1060" data-height="700" data-narrow="340"><iframe src="apps/bandwave/index.html" title="Bandwave" loading="lazy"></iframe></div>
       </div>
     </section>
 

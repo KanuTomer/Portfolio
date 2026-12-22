@@ -15,7 +15,7 @@ const NOTES = [
   { name: 'AI-Data-Analyst', at: 'README', about: 'logiquery sql query database data analyst agent question english postgresql postgres fastapi python safe secure security checked check trust guard llm web',
     say: 'LogiQuery turns a plain English question into SQL, then shows the answer, the table and the query behind it. Nothing the AI writes is trusted.',
     points: ['Each query is checked, limited to reading, capped and timed out.', 'It runs as a database user that can’t write.', 'On 20 held-out questions, accuracy rose from 25% with table names alone to 100% with the full agent.'],
-    challenged: 'Twenty questions is a small test, and the data is synthetic.' },
+    challenged: 'Twenty questions is a small test. On 30 harder ones it averages 74%, and the data is synthetic.' },
   { name: 'tribit-connect', at: 'README', about: 'tribit speaker bluetooth protocol reverse engineer engineered engineering windows app widget c++ cpp eq equalizer audio sound music hardware',
     say: 'I reverse-engineered the Bluetooth protocol of a Tribit speaker, then built a Windows app and widget around it.',
     points: ['Nine EQ bands you can change while music plays.', 'Your own curves can be saved to the speaker’s EQ button.', 'The Windows app is written in C++.'],

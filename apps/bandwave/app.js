@@ -103,7 +103,7 @@ function hear(now, seconds) {
 
 /* ---------- The sound lines ---------- */
 
-const LINES = 15, MIDDLE = 7, STEP = 12, PAD = 160;
+const LINES = 15, MIDDLE = 7, STEP = 8, PAD = 160;
 const away = (line) => Math.abs(line - MIDDLE) / MIDDLE;
 const taper = (line) => 1 - 0.86 * ease(clamp((away(line) - 0.1) / 0.9, 0, 1)); // brightest in the middle
 const blurOf = (line) => ease(clamp((away(line) - 0.3) / 0.7, 0, 1)); // the outer ones are out of focus
@@ -136,9 +136,10 @@ function retarget(jump) {
 }
 function layoutStage() {
   const box = $('stage').getBoundingClientRect(), { width, height } = box;
-  scale = Math.min(1, (width - 32) / 780, (height - 16) / 280);
-  if (innerWidth < 640) scale = clamp((height - 16) / 420, 0.5, 0.8); // the app has no phone layout, so narrow windows keep the lines large
-  const bandTop = Math.min(88, height * 0.19), band = height - bandTop - 12;
+  const bandTop = Math.min(88, height * 0.1), band = height - bandTop - 12;
+  // The app's own window is taller than the room here, so the lines are drawn smaller until all of them fit:
+  // the outermost is 126 from the middle at the closest spacing, and sways by up to 45.
+  scale = Math.min(1, (band / 2 - 12) / (126 + 45));
   gap = clamp(((band / 2 - 12) / scale - 45) / (MIDDLE * 30), 0.6, 1);
   middleY = box.top + bandTop + band / 2;
   stage = { width, height, top: box.top };
@@ -166,9 +167,9 @@ function moveLines(now, seconds) {
   });
 }
 function drawStage(pixels) {
-  const fade = Math.min(48, stage.height * 0.1), bottom = stage.top + stage.height;
+  const fade = Math.min(48, stage.height * 0.06), bottom = stage.top + stage.height;
   const colour = [...spectrumColour(listener.phase), ease(glow) * (0.24 + 0.1 * Math.min(1, listener.energy * 1.4))];
-  if (glow > 0) renderer.glow(field.map((item) => item.points), weights, { ...stage, pad: PAD, fades: [fade, Math.min(96, stage.height * 0.25)] }, colour, pixels);
+  if (glow > 0) renderer.glow(field.map((item) => item.points), weights, { ...stage, pad: PAD, fades: [fade, Math.min(96, stage.height * 0.12)] }, colour, pixels);
   field.forEach((item, i) => {
     const ink = 0.949 * item.alpha;
     renderer.line(item.points, (1.1 - 0.3 * blurOf(i)) / 2, 0.5 + 5 * blurOf(i), [ink, ink, ink, item.alpha], pixels);
@@ -447,7 +448,9 @@ addEventListener('keydown', (event) => {
 const tell = () => { if (parent !== window) parent.postMessage({ from: 'bandwave', curve: comparing ? before : chosen.curve }, '*'); };
 const numbers = (list, count) => Array.isArray(list) && list.length === count && list.every(Number.isFinite);
 addEventListener('message', (event) => {
-  if (event.source !== parent || event.data?.type !== 'music') return;
+  if (event.source !== parent) return;
+  if (event.data?.type === 'zoom' && event.data.zoom > 0) { zoom = event.data.zoom; wake(); }
+  if (event.data?.type !== 'music') return;
   const { levels: bands, fine: detail, playing } = event.data;
   if (!playing) music = null;
   else if (!bands) music = {};
@@ -458,19 +461,19 @@ addEventListener('message', (event) => {
 /* ---------- Drawing ---------- */
 
 const renderer = createLines($('canvas'));
-let last = 0, clock = 40, seen = true, queued = 0, resting = true;
+let last = 0, clock = 40, seen = true, queued = 0, resting = true, zoom = 1; // zoom: how much larger the page shows this window
 
 function frame(time) {
   queued = 0;
   const seconds = resting ? 1 / 60 : Math.min(0.1, (time - last) / 1000);
-  if (seconds < 0.012 && !still.matches) { wake(); return; } // no need to draw more than about 80 times a second
+  if (seconds < 0.007 && !still.matches) { wake(); return; } // no need to draw more than about 140 times a second
   last = time;
   if (still.matches) glow = Number(Boolean(music));
   else { hear(clock, seconds); clock += seconds * ease(glow); } // the lines slow down and rest once the music stops
   const follow = still.matches ? 1 : 1 - Math.exp(-seconds / 0.07), target = comparing ? before : chosen.curve;
   for (let i = 0; i < 6; i++) shown[i] += (target[i] - shown[i]) * (editing ? follow : 1);
   if (renderer) {
-    const pixels = renderer.begin(innerWidth, innerHeight);
+    const pixels = renderer.begin(innerWidth, innerHeight, zoom);
     if (editing) drawEditor(pixels, seconds); else { moveLines(clock, seconds); drawStage(pixels); }
     renderer.dither();
   } else if (editing) placeHandles();

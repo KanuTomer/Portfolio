@@ -124,16 +124,6 @@ td { padding-left: .75rem; white-space: nowrap; }
 .app-bar .play:hover { background: var(--ink); }
 .chips { display: flex; flex-wrap: wrap; gap: .5rem; }
 .small { padding: .8rem 1.1rem; font-size: .95rem; line-height: 1.45; color: #57506F; }
-.app .logiquery-frame { flex: 1; min-height: 0; background: #14171d; }
-.poster { display: grid; align-content: center; justify-items: center; gap: 1.1rem; flex: 1; min-height: 0; padding: 1.25rem 1.1rem; background: #DCE6FF; }
-.poster .ask { justify-self: end; max-width: 34rem; margin-right: max(0px, calc(50% - 23rem)); padding: .9rem 1.2rem; border: 3px solid var(--ink); border-radius: 6px 6px 0 6px; background: var(--yellow); font-size: 1.15rem; font-weight: 600; }
-.reply { display: grid; grid-template-columns: 1fr 1fr; width: min(46rem, 100%); border: 3px solid var(--ink); border-radius: 6px; overflow: hidden; background: #fff; }
-.reply ul { display: grid; align-content: center; gap: .7rem; margin: 0; padding: 1.5rem; list-style: none; }
-.reply li { width: var(--w); height: 30px; border: 3px solid var(--ink); background: repeating-linear-gradient(90deg, rgb(26 20 51 / .16) 0 3px, transparent 3px 14px) #0A4DFF; }
-.reply li:first-child { background-color: var(--magenta); }
-.reply pre { margin: 0; padding: 1.5rem; overflow: hidden; background: var(--ink); color: #fff; font: 500 1rem/1.75 ui-monospace, Consolas, monospace; }
-.reply b { color: var(--yellow); }
-.poster .button { margin-top: .8rem; font-size: 1.2rem; }
 /* Desktop windows are scaled to the space there is (demos.js sets the sizes). */
 .scaled { position: relative; flex: 1; min-height: 0; overflow: hidden; background: #0b1013; }
 .scaled iframe { position: absolute; inset: 0 auto auto 0; transform-origin: 0 0; }
@@ -240,16 +230,14 @@ td { padding-left: .75rem; white-space: nowrap; }
 
 @media (max-width: 600px) {
   .crate { grid-column: 1 / -1; }
-  .reply { grid-template-columns: 1fr; }
 }
 
 /* Phones, upright or sideways (demos.js uses the same rule) */
 @media (max-width: 600px), (max-width: 1099px) and (max-height: 500px) {
   .app { height: auto; }
-  .poster { min-height: 560px; }
-  .app .logiquery-frame { flex: none; height: 620px; }
   .scaled { flex: none; overflow: auto hidden; }
   #routing-app .scaled { height: 860px; }
+  #logiquery-app .scaled { height: 700px; }
   #bandwave-app .scaled { height: 600px; }
   .desk { flex: none; min-height: 560px; padding: 1rem .75rem; }
 }
