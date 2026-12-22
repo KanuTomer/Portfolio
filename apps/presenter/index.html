@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en" data-view="presenter">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PresenterAI</title>
+<link rel="stylesheet" href="app.css">
+<style>
+/* The page resizes this window a moment after its content grows; no scrollbar should flash meanwhile. */
+.content { scrollbar-width: none; }
+/* bridge.js presses this key itself, so it should not light up. */
+.shell[data-flash="format"] .answer-format { animation: none !important; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="bridge.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

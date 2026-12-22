@@ -1,0 +1,409 @@
+/* The hero: containers that pack themselves into a 3D truck.
+   Units: 1 = one box-width. x runs along the truck (cab at +x), y is up, z faces the viewer. */
+
+const INK = '#1A1433';
+const YELLOW = '#FFC928';
+
+// at = [along, up, across] corner inside the 5 x 2 bed, size = [length, height, depth].
+// on = the container this one rests on, so the two rise together.
+// float = where it hovers before loading, as [right, up] on screen, clear of the headline.
+// slim = only a strip of its side shows once loaded, so the name is painted smaller and higher.
+const CONTAINERS = [
+  { name: 'Neural routing', href: '#neural', color: '#E4007C', at: [0, 0, 0], size: [2.2, 1.3, 1.1], float: [0.75, 3.5], slim: true },
+  { name: 'GA loading', href: '#ga', color: '#4CC9FF', dark: true, at: [0, 1.3, 0], size: [1.6, 0.55, 1.1], on: 0, float: [0, 2] },
+  { name: 'LogiQuery', href: '#logiquery', color: '#0A4DFF', at: [2.2, 0, 0], size: [1.6, 1.5, 1.1], float: [-0.9, 3.4] },
+  { name: 'SnapBot', href: '#snapbot', color: '#00805A', at: [3.8, 0, 0], size: [1.2, 1.1, 1.1], float: [2.15, 3.7] },
+  { name: 'Tribit Connect', href: '#tribit', color: '#5B21D6', at: [0, 0, 1.1], size: [1.5, 1, 0.9], float: [-1.5, 1.95] },
+  { name: 'Bandwave', href: '#bandwave', color: '#FFFFFF', dark: true, at: [1.5, 0, 1.1], size: [1.1, 0.7, 0.9], float: [1.25, 2.1] },
+  { name: 'PresenterAI', href: '#presenter', color: '#FF4B1F', dark: true, at: [2.6, 0, 1.1], size: [1.4, 1, 0.9], float: [2.6, 2.6] },
+  { name: 'Lexora', href: '#lexora', color: '#FF9CCB', dark: true, at: [4, 0, 1.1], size: [1, 0.75, 0.9], float: [3.4, 3.45] },
+];
+
+/* ---------- Small helpers ---------- */
+
+// Frame-rate independent easing towards a target.
+const damp = (from, to, rate, dt) => to + (from - to) * Math.exp(-rate * dt);
+const smooth = (t) => t * t * t * (t * (t * 6 - 15) + 10);
+const clamp01 = (t) => Math.min(1, Math.max(0, t));
+
+function paint(width, height, scale, draw) {
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(width * scale);
+  canvas.height = Math.round(height * scale);
+  draw(canvas.getContext('2d'), canvas.width, canvas.height);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.anisotropy = 8;
+  return texture;
+}
+
+/* ---------- Motion ---------- */
+
+const slotOf = ({ at: [x, y, z], size: [w, h, d] }) => [x + w / 2 - 3, y + h / 2, z + d / 2 - 1];
+// Screen-right runs diagonally across the ground, because the camera looks from the corner.
+// The camera has no perspective, so sliding a container towards it changes nothing on screen;
+// each one waits in its own depth lane, which keeps them from ever passing through each other.
+const LANE = 2;
+const TO_CAMERA = [0.464, 0.433, 0.773];
+const hoverOf = ({ float: [right, up] }, lane) => [right * 0.857, up / 0.9, right * -0.514].map((v, i) => v + TO_CAMERA[i] * lane);
+
+// Where container n is at load progress t (0 = hovering, 1 = in its slot).
+// It rises, slides across and sinks in overlapping moves, so it never stops on the way,
+// but it is level and exactly above its slot before it gets down among the others.
+function poseOf(n, t, clock) {
+  const box = CONTAINERS[n];
+  const from = hoverOf(box, n * LANE), to = slotOf(box);
+  const across = smooth(clamp01(t / 0.62));
+  const peak = to[1] + (box.on === undefined ? 3.3 : 4.6); // stacked ones pass over the one below
+  const high = from[1] + (peak - from[1]) * smooth(clamp01(t / 0.5));
+  const free = 1 - across;
+  return {
+    position: [
+      from[0] + (to[0] - from[0]) * across,
+      high + (to[1] - high) * smooth(clamp01((t - 0.36) / 0.64)) + free * Math.sin(clock * 1.1 + n * 1.7) * 0.08,
+      from[2] + (to[2] - from[2]) * across,
+    ],
+    rotation: [
+      (Math.sin(n * 3) * 0.3 + Math.sin(clock * 0.5 + n) * 0.08) * free,
+      (Math.cos(n * 5) * 0.5 + Math.sin(clock * 0.37 + n * 2) * 0.15) * free,
+      (Math.cos(n * 2) * 0.24 + Math.cos(clock * 0.43 + n) * 0.07) * free,
+    ],
+    scale: 1 - 0.3 * free,
+  };
+}
+
+/* ---------- Containers ---------- */
+
+function containerFace(box, width, height, kind) {
+  return paint(width, height, 160, (c, w, h) => {
+    c.fillStyle = box.color;
+    c.fillRect(0, 0, w, h);
+
+    // Corrugated steel: a shadow and a highlight per rib.
+    if (kind !== 'doors') {
+      for (let x = 18; x < w - 16; x += 20) {
+        c.fillStyle = 'rgba(26,20,51,.13)';
+        c.fillRect(x, 14, 6, h - 28);
+        c.fillStyle = 'rgba(255,255,255,.16)';
+        c.fillRect(x + 6, 14, 4, h - 28);
+      }
+    } else {
+      c.strokeStyle = 'rgba(26,20,51,.55)';
+      c.lineWidth = 4;
+      c.strokeRect(12, 12, w - 24, h - 24);
+      c.beginPath();
+      c.moveTo(w / 2, 12);
+      c.lineTo(w / 2, h - 12);
+      c.stroke();
+      c.lineWidth = 5;
+      [0.2, 0.38, 0.62, 0.8].forEach((f) => {
+        c.beginPath();
+        c.moveTo(w * f, 18);
+        c.lineTo(w * f, h - 18);
+        c.stroke();
+        c.fillStyle = INK;
+        c.fillRect(w * f - 4, h * 0.58, 18, 6);
+      });
+    }
+
+    // Corner castings.
+    c.fillStyle = INK;
+    [[0, 0], [w - 15, 0], [0, h - 13], [w - 15, h - 13]].forEach(([x, y]) => c.fillRect(x, y, 15, 13));
+
+    if (kind === 'label') {
+      let size = box.slim ? 34 : 44;
+      const font = () => { c.font = `800 ${size}px Archivo, "Segoe UI", sans-serif`; };
+      font();
+      while (c.measureText(box.name).width > w - 52 && size > 12) { size -= 1; font(); }
+      c.fillStyle = box.dark ? INK : '#fff';
+      c.fillText(box.name, 26, (box.slim ? 11 : 26) + size * 0.8);
+    }
+  });
+}
+
+function makeContainer(box) {
+  const [w, h, d] = box.size;
+  const lit = (kind, a, b) => new THREE.MeshLambertMaterial({ map: containerFace(box, a, b, kind) });
+  const end = lit('doors', d, h);
+  const roof = lit('label', w, d);
+  const wall = lit('label', w, h);
+  const geometry = new THREE.BoxGeometry(w - 0.03, h - 0.02, d - 0.03);
+  const mesh = new THREE.Mesh(geometry, [end, end, roof, roof, wall, wall]);
+  mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(geometry), new THREE.LineBasicMaterial({ color: INK })));
+  return mesh;
+}
+
+/* ---------- Truck ---------- */
+
+function buildTruck() {
+  const materials = {};
+  const lit = (color) => (materials[color] ||= new THREE.MeshLambertMaterial({ color }));
+  const line = new THREE.LineBasicMaterial({ color: INK });
+
+  function put(parent, geometry, material, [x, y, z], edges) {
+    const mesh = new THREE.Mesh(geometry, typeof material === 'string' ? lit(material) : material);
+    mesh.position.set(x, y, z);
+    if (edges) mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(geometry, 25), line));
+    parent.add(mesh);
+    return mesh;
+  }
+  const block = (parent, [w, h, d], material, at, edges) => put(parent, new THREE.BoxGeometry(w, h, d), material, at, edges);
+  // A side profile (x, y) given thickness across the truck.
+  function slab(parent, profile, depth, bevel, color) {
+    const shape = new THREE.Shape(profile.map(([x, y]) => new THREE.Vector2(x, y)));
+    const geometry = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: bevel > 0, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 3 });
+    return put(parent, geometry, color, [0, 0, -depth / 2], true);
+  }
+
+  const whole = new THREE.Group();
+  const body = new THREE.Group(); // everything that rides on the suspension
+  whole.add(body);
+
+  // Flatbed
+  block(body, [6.1, 0.16, 1.1], INK, [0.2, -0.23, 0]);
+  block(body, [5.14, 0.16, 2.12], INK, [-0.48, -0.09, 0]);
+  block(body, [0.08, 1.2, 2.1], INK, [2.12, 0.55, 0]);
+
+  // Cab: slanted windscreen, bevelled edges, roof fairing
+  slab(body, [[2.34, -0.3], [3.56, -0.3], [3.56, 0.5], [3.32, 1.5], [3.2, 1.6], [2.34, 1.6]], 1.9, 0.04, '#FFFFFF');
+  slab(body, [[2.36, 1.63], [3.12, 1.63], [2.55, 2.05], [2.36, 2.05]], 1.55, 0.03, '#E4007C');
+  block(body, [0.03, 0.8, 1.68], INK, [3.49, 1.01, 0]).rotation.z = 0.236;
+  [1, -1].forEach((side) => {
+    block(body, [0.66, 0.52, 0.02], INK, [2.86, 1.06, side * 0.995]);
+    block(body, [0.04, 0.17, 0.32], YELLOW, [3.61, 0.02, side * 0.72], true);
+  });
+  block(body, [0.2, 0.2, 2.06], INK, [3.58, -0.33, 0]);
+
+  // Wheels stay on the ground while the body moves
+  const wheels = [];
+  [-2.35, -1.62, 2.98].forEach((x) => [0.86, -0.86].forEach((z) => {
+    const out = Math.sign(z);
+    const arch = put(body, new THREE.CylinderGeometry(0.37, 0.37, 0.02, 32), INK, [x, -0.42, out * 1.0]);
+    arch.rotation.x = Math.PI / 2;
+    arch.visible = x > 2;
+
+    const wheel = new THREE.Group();
+    wheel.position.set(x, -0.44, z);
+    const disc = (radius, thick, color, offset) => {
+      put(wheel, new THREE.CylinderGeometry(radius, radius, thick, 32), color, [0, 0, out * offset]).rotation.x = Math.PI / 2;
+    };
+    disc(0.3, 0.3, '#2B2450', 0.01);
+    disc(0.15, 0.3, '#FFFFFF', 0.03);
+    whole.add(wheel);
+    wheels.push(wheel);
+  }));
+
+  // Ground: a soft shadow and lane markings that slide past
+  const shadow = put(whole, new THREE.CircleGeometry(1, 48), new THREE.MeshBasicMaterial({ color: INK, transparent: true, opacity: 0.14, depthWrite: false }), [0.25, -0.745, 0.1]);
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.scale.set(3.9, 1.55, 1);
+  const lane = [];
+  for (let n = 0; n < 6; n += 1) lane.push(block(whole, [0.8, 0.01, 0.1], new THREE.MeshBasicMaterial({ color: '#fff' }), [0, -0.745, 2.0]));
+
+  return { whole, body, wheels, lane };
+}
+
+/* ---------- Scene ---------- */
+
+function startYard({ canvas, button }) {
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
+  let density = Math.min(devicePixelRatio || 1, 2);
+  renderer.setPixelRatio(density);
+
+  const scene = new THREE.Scene();
+  scene.add(new THREE.AmbientLight('#fff', 0.64));
+  const sun = new THREE.DirectionalLight('#fff', 0.52);
+  sun.position.set(4, 9, 7);
+  scene.add(sun);
+  const camera = new THREE.OrthographicCamera(-5, 5, 3, -3, 0.1, 80);
+  camera.position.set(9, 8.4, 15);
+  camera.lookAt(0, 0, 0);
+
+  const { whole, body, wheels, lane } = buildTruck();
+  scene.add(whole);
+
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const boxes = CONTAINERS.map((box, n) => {
+    const mesh = makeContainer(box);
+    mesh.userData = { n, t: still ? 1 : 0, raise: 0 };
+    body.add(mesh);
+    return mesh;
+  });
+
+  /* Layout is measured only when it changes, never inside the frame loop. */
+  let width = 0, height = 0, rect = null;
+  function resize() {
+    width = canvas.clientWidth;
+    height = canvas.clientHeight;
+    if (!width || !height) return;
+    const stacked = matchMedia('(max-width: 760px)').matches;
+    const share = stacked ? 0.94 : 0.58; // how much of the width the truck takes
+    const cx = stacked ? 0.5 : 0.68;
+    const cy = stacked ? 0.73 : 0.65;
+    const across = Math.max(7.4 / share, (stacked ? 6.4 : 6.2) * (width / height));
+    const down = across * (height / width);
+    Object.assign(camera, { left: -across * cx, right: across * (1 - cx), top: down * cy, bottom: -down * (1 - cy) });
+    camera.updateProjectionMatrix();
+    renderer.setSize(width, height, false);
+  }
+  new ResizeObserver(resize).observe(canvas);
+  resize();
+
+  /* Pointer: move to lean, drag to turn, click a container to go to its project. */
+  const ray = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  let lean = 0, dragged = 0, pressed = null, probe = false, hot = -1, loaded = true;
+
+  function setHot(n) {
+    if (n === hot) return;
+    hot = n;
+    canvas.classList.toggle('on-box', n >= 0);
+  }
+  canvas.addEventListener('pointerenter', () => { rect = canvas.getBoundingClientRect(); });
+  addEventListener('scroll', () => { rect = null; }, { passive: true });
+  function place(event) {
+    rect ||= canvas.getBoundingClientRect();
+    pointer.set(((event.clientX - rect.left) / width) * 2 - 1, 1 - ((event.clientY - rect.top) / height) * 2);
+    probe = true;
+  }
+  canvas.addEventListener('pointermove', (event) => {
+    place(event);
+    if (event.pointerType === 'mouse') lean = pointer.x * 0.28;
+    if (pressed) {
+      dragged += (event.clientX - pressed.x) * 0.008;
+      pressed.moved += Math.abs(event.clientX - pressed.x);
+      pressed.x = event.clientX;
+      if (pressed.moved > 6) canvas.classList.add('dragging');
+    }
+  });
+  canvas.addEventListener('pointerdown', (event) => {
+    pressed = { x: event.clientX, moved: 0 };
+    place(event);
+    if (event.pointerType === 'mouse') canvas.setPointerCapture(event.pointerId);
+  });
+  const release = () => { pressed = null; canvas.classList.remove('dragging'); };
+  canvas.addEventListener('pointerup', (event) => {
+    const tapped = pressed && pressed.moved <= 6;
+    release();
+    if (!tapped) return;
+    place(event);
+    const n = pick();
+    if (n < 0) return;
+    location.hash = CONTAINERS[n].href;
+    document.querySelector(CONTAINERS[n].href).scrollIntoView();
+  });
+  canvas.addEventListener('pointercancel', release);
+  canvas.addEventListener('pointerleave', () => { lean = 0; probe = false; setHot(-1); });
+  function pick() {
+    ray.setFromCamera(pointer, camera);
+    const hit = ray.intersectObjects(boxes)[0];
+    return hit ? hit.object.userData.n : -1;
+  }
+
+  let clock = 0, began = 0.5;
+  button.addEventListener('click', () => {
+    loaded = !loaded;
+    began = clock;
+    button.textContent = loaded ? 'Unload the truck' : 'Load the truck';
+  });
+
+  const spring = { y: 0, v: 0 };
+  let yaw = -0.05, speed = 0, travelled = 0;
+
+  function update(dt) {
+    clock += dt;
+    if (probe && !pressed) { setHot(pick()); probe = false; }
+
+    yaw = damp(yaw, dragged + lean + (still ? 0 : Math.sin(clock * 0.45) * 0.07), 5, dt);
+    whole.rotation.y = yaw;
+
+    let allIn = true;
+    boxes.forEach((mesh) => {
+      const s = mesh.userData;
+      const turn = loaded ? s.n : boxes.length - 1 - s.n;
+      if (clock - began > turn * 0.17) {
+        const before = s.t;
+        s.t = still ? Number(loaded) : clamp01(s.t + (loaded ? dt : -dt) / 1.7);
+        if (before < 0.93 && s.t >= 0.93) spring.v -= 0.22; // the truck feels each one land
+      }
+      if (s.t < 1) allIn = false;
+
+      const raised = s.t === 1 && (hot === s.n || (hot >= 0 && CONTAINERS[s.n].on === hot));
+      s.raise = damp(s.raise, raised ? 0.6 : 0, 11, dt);
+      const { position, rotation, scale } = poseOf(s.n, s.t, clock);
+      mesh.position.set(position[0], position[1] + s.raise, position[2]);
+      mesh.rotation.set(...rotation);
+      mesh.scale.setScalar(scale);
+    });
+
+    // Suspension, in small fixed steps so it is stable at any frame rate.
+    for (let left = dt; left > 0; left -= 1 / 240) {
+      const h = Math.min(left, 1 / 240);
+      spring.v += (-130 * spring.y - 11 * spring.v) * h;
+      spring.y += spring.v * h;
+    }
+    body.position.y = spring.y;
+    body.rotation.z = spring.y * 0.18;
+
+    // Drive off once everything is on board.
+    speed = damp(speed, allIn && !still ? 2.1 : 0, 1.6, dt);
+    travelled += speed * dt;
+    wheels.forEach((wheel) => { wheel.rotation.z = -travelled / 0.3; });
+    const gap = 1.5, span = lane.length * gap;
+    lane.forEach((dash, n) => {
+      const x = ((((n * gap - travelled) % span) + span) % span) - span / 2;
+      dash.position.x = x;
+      dash.scale.x = Math.max(0.001, smooth(clamp01((span / 2 - Math.abs(x)) / 2)));
+      dash.visible = dash.scale.x > 0.05;
+    });
+  }
+
+  /* Upload every texture and shader before the first visible frame, so nothing hitches mid-flight. */
+  update(0);
+  renderer.compile(scene, camera);
+  boxes.forEach((mesh) => mesh.material.forEach((m) => renderer.initTexture(m.map)));
+  renderer.render(scene, camera);
+
+  let visible = false, running = false, last = 0, slow = 0;
+  function frame(now) {
+    if (!visible || document.hidden) { running = false; return; }
+    const ms = now - last;
+    last = now;
+    // Drop to a lighter resolution if this device can't keep up.
+    slow = ms > 24 && ms < 200 ? slow + 1 : Math.max(0, slow - 1);
+    if (slow > 30 && density > 1) {
+      density = Math.max(1, density * 0.7);
+      slow = 0;
+      renderer.setPixelRatio(density);
+      resize();
+    }
+    update(Math.min(ms / 1000, 1 / 20));
+    renderer.render(scene, camera);
+    requestAnimationFrame(frame);
+  }
+  function wake() {
+    if (running || !visible || document.hidden) return;
+    running = true;
+    requestAnimationFrame((now) => { last = now; requestAnimationFrame(frame); });
+  }
+  new IntersectionObserver((entries) => { visible = entries[entries.length - 1].isIntersecting; wake(); }).observe(canvas);
+  document.addEventListener('visibilitychange', wake);
+}
+
+(function () {
+  const hero = document.getElementById('hero');
+  const start = () => {
+    try {
+      startYard({
+        canvas: document.getElementById('yard'),
+        button: document.getElementById('yard-toggle'),
+      });
+    } catch (error) {
+      // No WebGL or no library: the project links in the top bar still work.
+      console.warn('3D truck unavailable:', error.message);
+      hero.classList.add('no-3d');
+    }
+  };
+  // Labels are painted into textures, so wait for the font, but never for long.
+  const font = document.fonts.load('800 44px Archivo').catch(() => {});
+  Promise.race([font, new Promise((done) => setTimeout(done, 2500))]).then(start);
+})();
