@@ -41,7 +41,7 @@ const ABOUT = [
     challenged: 'I haven’t put my availability on this page, so please ask me directly.' },
   { ask: /\b(best|favou?rite|proudest|biggest|start with|look at first)\b/i,
     say: 'Start with the neural truck routing. It’s the first project on this page.',
-    points: ['A neural network plans the routes, and every truck’s load can really be packed.', 'With large, splittable orders its routes were 2.9% shorter than a genetic algorithm’s.', 'You can explore its real results here in 3D.'],
+    points: ['A neural network plans the routes, and every truck’s load can really be packed.', 'With large, splittable orders its routes were 2.9% shorter than a genetic algorithm’s.', 'You can plan the same deliveries yourself here and compare.'],
     challenged: 'For something you can use today, try LogiQuery. It’s live.' },
   { ask: /\b(who are you|who is kanu|about (yourself|you|kanu)|introduce|your (background|story))\b/i,
     say: 'I’m Kanu Tomer, a full-stack developer working in AI and route optimization.',

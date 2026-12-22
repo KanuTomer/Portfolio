@@ -12,7 +12,7 @@
   <meta property="og:title" content="Kanu Tomer: software that delivers">
   <meta property="og:description" content="Full-stack developer working in AI and route optimization. Projects include neural truck routing, an AI data analyst, and Windows apps for audio gear.">
   <meta property="og:url" content="https://kanutomer.github.io/Portfolio/">
-  <meta property="og:image" content="https://kanutomer.github.io/Portfolio/images/preview.jpg?v=1.1.0">
+  <meta property="og:image" content="https://kanutomer.github.io/Portfolio/images/preview.jpg?v=1.2.0">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="A truck loaded with colorful containers, each named after one of Kanu Tomer’s projects">
@@ -21,11 +21,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
-  <link rel="stylesheet" href="styles.css?v=1.1.0">
+  <link rel="stylesheet" href="styles.css?v=1.2.0">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" integrity="sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu" crossorigin="anonymous" defer></script>
-  <script src="truck.js?v=1.1.0" defer></script>
-  <script src="demos.js?v=1.1.0" defer></script>
-  <script src="script.js?v=1.1.0" defer></script>
+  <script src="truck.js?v=1.2.0" defer></script>
+  <script src="demos.js?v=1.2.0" defer></script>
+  <script src="routing.js?v=1.2.0" defer></script>
+  <script src="game.js?v=1.2.0" defer></script>
+  <script src="script.js?v=1.2.0" defer></script>
 </head>
 <body>
   <a class="skip" href="#neural">Skip to projects</a>
@@ -48,17 +50,21 @@
   </header>
 
   <main id="top">
+    <canvas id="yard" role="img" aria-label="A truck loaded with containers, each named after a project. It delivers them as you scroll."></canvas>
+
     <section class="hero" id="hero">
-      <canvas id="yard" role="img" aria-label="A truck being loaded with containers, each named after a project"></canvas>
       <div class="hero-copy">
         <h1>Software that delivers.</h1>
         <p class="lede">I’m Kanu Tomer, a <span class="nobr">full-stack</span> developer working in AI and route optimization. My main projects run right here on the page.</p>
       </div>
+      <div class="yard-space"></div>
       <nav class="yard-links" id="yard-links" aria-label="Containers on the truck"></nav>
       <div class="hero-foot">
         <button class="button" id="yard-toggle" type="button">Unload the truck</button>
       </div>
     </section>
+
+    <div class="haul" data-boxes="0" style="--bg:#E4007C" aria-hidden="true"><i></i></div>
 
     <section class="band" id="neural" style="--bg:#E4007C;--fg:#fff">
       <div class="copy">
@@ -67,14 +73,45 @@
           <p class="lede">A neural network that plans delivery routes, making sure every truck’s load can really be packed.</p>
         </div>
         <div>
-          <p>Compare three methods on the same 20 customers, and see in 3D where each box was packed.</p>
+          <p>Plan the deliveries for 20 customers, then let my trained network plan the same map. It runs on your device, with the real packing rules: if the boxes don’t fit, they need another truck.</p>
           <p class="links">
             <a class="button" href="https://adeadkid-3l-sdvrp-demo.hf.space">Open the full demo</a>
             <a href="https://github.com/KanuTomer/neural-3l-sdvrp">Read the code</a>
           </p>
           <p class="status" id="demo-status"><span class="status-dot" aria-hidden="true"></span><span class="status-text">Live demo on Hugging Face</span></p>
+        </div>
+      </div>
+      <div class="app game" id="game-app" data-network="apps/routing/network.js?v=1.2.0">
+        <div class="app-bar">
+          <p data-part="status" role="status"></p>
+          <div class="chips">
+            <div class="chips" data-part="tabs" role="group" aria-label="Whose plan to show" hidden>
+              <button type="button" data-view="network">Network’s plan</button>
+              <button type="button" data-view="mine">Your plan</button>
+            </div>
+            <button type="button" data-part="undo">Undo</button>
+            <button type="button" data-part="home">Return to depot</button>
+            <button type="button" data-part="solve" class="play">Let the network plan</button>
+            <button type="button" data-part="new">New map</button>
+          </div>
+        </div>
+        <div class="board">
+          <svg data-part="map" class="map" viewBox="-10 -10 1020 1020" aria-label="Map with a depot and 20 customers" role="group"></svg>
+          <div class="side">
+            <dl data-part="score" class="score"></dl>
+            <canvas data-part="truck" aria-hidden="true"></canvas>
+            <p data-part="load" class="load-line"></p>
+          </div>
+        </div>
+      </div>
+      <div class="copy">
+        <div>
+          <h3>How does it compare?</h3>
+          <p class="lede">The same 20 customers, planned by three methods. See in 3D where each box was packed.</p>
+        </div>
+        <div>
           <details>
-            <summary>How does it compare?</summary>
+            <summary>Results on 100 problems</summary>
             <table>
               <caption>Average distance on 100 test problems, with large orders split between trucks</caption>
               <thead><tr><th scope="col">Method</th><th scope="col">Distance</th><th scope="col">Time</th></tr></thead>
@@ -92,14 +129,16 @@
       <div class="app" id="routing-app">
         <div class="app-bar">
           <div class="chips" role="group" aria-label="Solver">
-            <button type="button" data-src="apps/routing/network.html?v=1.1.0" aria-pressed="true">Neural network</button>
-            <button type="button" data-src="apps/routing/proposed.html?v=1.1.0" aria-pressed="false">My dissertation’s algorithm</button>
-            <button type="button" data-src="apps/routing/savings.html?v=1.1.0" aria-pressed="false">Clarke-Wright savings</button>
+            <button type="button" data-src="apps/routing/network.html?v=1.2.0" aria-pressed="true">Neural network</button>
+            <button type="button" data-src="apps/routing/proposed.html?v=1.2.0" aria-pressed="false">My dissertation’s algorithm</button>
+            <button type="button" data-src="apps/routing/savings.html?v=1.2.0" aria-pressed="false">Clarke-Wright savings</button>
           </div>
         </div>
-        <div class="scaled" data-width="860" data-height="600" data-narrow="300"><iframe src="apps/routing/network.html?v=1.1.0" title="Routes and loaded trucks in 3D" loading="lazy"></iframe></div>
+        <div class="scaled" data-width="860" data-height="600" data-narrow="300"><iframe src="apps/routing/network.html?v=1.2.0" title="Routes and loaded trucks in 3D" loading="lazy"></iframe></div>
       </div>
     </section>
+
+    <div class="haul" data-boxes="2" style="--bg:#0A4DFF" aria-hidden="true"><i></i></div>
 
     <section class="band" id="logiquery" style="--bg:#0A4DFF;--fg:#fff">
       <div class="copy">
@@ -124,6 +163,8 @@
       </div>
     </section>
 
+    <div class="haul" data-boxes="4" style="--bg:#5B21D6" aria-hidden="true"><i></i></div>
+
     <section class="band" id="bandwave" style="--bg:#5B21D6;--fg:#fff">
       <div class="copy">
         <div>
@@ -143,9 +184,11 @@
           <p>Rebuilt for the browser from the app’s own code. The earbuds are simulated.</p>
           <button type="button" class="play" id="eq-play">Play music</button>
         </div>
-        <div class="scaled" data-width="1060" data-height="700" data-narrow="340"><iframe src="apps/bandwave/index.html?v=1.1.0" title="Bandwave" loading="lazy"></iframe></div>
+        <div class="scaled" data-width="1060" data-height="700" data-narrow="340"><iframe src="apps/bandwave/index.html?v=1.2.0" title="Bandwave" loading="lazy"></iframe></div>
       </div>
     </section>
+
+    <div class="haul" data-boxes="6" style="--bg:#FF4B1F" aria-hidden="true"><i></i></div>
 
     <section class="band" id="presenter" style="--bg:#FF4B1F;--fg:#1A1433">
       <div class="copy">
@@ -175,11 +218,13 @@
           </div>
         </div>
         <div class="desk">
-          <div class="scaled"><iframe src="apps/presenter/index.html?view=presenter&v=1.1.0" title="PresenterAI" loading="lazy"></iframe></div>
+          <div class="scaled"><iframe src="apps/presenter/index.html?view=presenter&v=1.2.0" title="PresenterAI" loading="lazy"></iframe></div>
         </div>
         <p class="small">This is the app’s own window. The answers here were written in advance, and nothing you type is sent anywhere.</p>
       </div>
     </section>
+
+    <div class="haul" data-boxes="1,3,5,7" style="--bg:var(--ink)" aria-hidden="true"><i></i></div>
 
     <section class="more" id="more" aria-labelledby="more-title">
       <h2 id="more-title">More projects</h2>

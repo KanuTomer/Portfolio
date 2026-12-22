@@ -1,4 +1,5 @@
-/* The hero: containers that pack themselves into a 3D truck.
+/* The yard: containers pack themselves into a 3D truck, which then delivers them down the page. As you scroll
+   between projects, the next container lifts off and flies in until its side fills the screen.
    Units: 1 = one box-width. x runs along the truck (cab at +x), y is up, z faces the viewer. */
 
 const INK = '#1A1433';
@@ -25,6 +26,9 @@ const CONTAINERS = [
 const damp = (from, to, rate, dt) => to + (from - to) * Math.exp(-rate * dt);
 const smooth = (t) => t * t * t * (t * (t * 6 - 15) + 10);
 const clamp01 = (t) => Math.min(1, Math.max(0, t));
+
+// Containers that fill the screen get a sharper face.
+const CLOSE_UP = [0, 2, 4, 6];
 
 function paint(width, height, scale, draw) {
   const canvas = document.createElement('canvas');
@@ -73,8 +77,11 @@ function poseOf(n, t, clock) {
 
 /* ---------- Containers ---------- */
 
-function containerFace(box, width, height, kind) {
-  return paint(width, height, 160, (c, w, h) => {
+function containerFace(box, width, height, kind, sharp = 1) {
+  return paint(width, height, 160 * sharp, (c, w, h) => {
+    c.scale(sharp, sharp);
+    w /= sharp;
+    h /= sharp;
     c.fillStyle = box.color;
     c.fillRect(0, 0, w, h);
 
@@ -125,7 +132,7 @@ function makeContainer(box) {
   const lit = (kind, a, b) => new THREE.MeshLambertMaterial({ map: containerFace(box, a, b, kind) });
   const end = lit('doors', d, h);
   const roof = lit('label', w, d);
-  const wall = lit('label', w, h);
+  const wall = new THREE.MeshLambertMaterial({ map: containerFace(box, w, h, 'label', CLOSE_UP.includes(CONTAINERS.indexOf(box)) ? 4 : 1) });
   const geometry = new THREE.BoxGeometry(w - 0.03, h - 0.02, d - 0.03);
   const mesh = new THREE.Mesh(geometry, [end, end, roof, roof, wall, wall]);
   mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(geometry), new THREE.LineBasicMaterial({ color: INK })));
@@ -225,7 +232,7 @@ function startYard({ canvas, button, links }) {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const boxes = CONTAINERS.map((box, n) => {
     const mesh = makeContainer(box);
-    mesh.userData = { n, t: still ? 1 : 0, raise: 0 };
+    mesh.userData = { n, t: still ? 1 : 0, raise: 0, flight: false };
     body.add(mesh);
     return mesh;
   });
@@ -242,21 +249,38 @@ function startYard({ canvas, button, links }) {
 
   /* Layout is measured only when it changes, never inside the frame loop. */
   let width = 0, height = 0, rect = null;
+  const heroBox = document.getElementById('hero'), space = heroBox.querySelector('.yard-space');
+  const hauls = [...document.querySelectorAll('.haul')].map((el) => ({ el, cover: el.firstElementChild, boxes: el.dataset.boxes.split(',').map(Number), top: 0, height: 0, at: 0 }));
+  const end = { el: document.querySelector('.contact'), top: 0 };
+  let drawn = 0, onRoad = 0, atEnd = 0; // 0 to 1: how far the camera has moved to those views
+  const views = {}; // how the camera frames the truck: in the hero, on the road and at the end
   function resize() {
+    const before = [width, height];
     width = canvas.clientWidth;
     height = canvas.clientHeight;
     if (!width || !height) return;
-    const stacked = matchMedia('(max-width: 760px)').matches;
-    const share = stacked ? 0.94 : 0.58; // how much of the width the truck takes
-    const cx = stacked ? 0.5 : 0.68;
-    const cy = stacked ? 0.73 : 0.68;
-    const across = Math.max(7.4 / share, (stacked ? 6.4 : 6.2) * (width / height));
-    const down = across * (height / width);
+    const stacked = matchMedia('(max-width: 760px)').matches, bar = innerHeight - height;
+    const measure = (el) => { const box = el.getBoundingClientRect(); return { top: box.top + scrollY, height: box.height }; };
+    // share: how much of the width the truck takes. cx and cy: where it stands in the space it is given.
+    const view = (share, room, cx, cy, top, space) => ({ across: Math.max(7.4 / share, room * (width / space)), cx, cy: (top + cy * space) / height });
+    const hero = measure(stacked ? space : heroBox);
+    views.hero = stacked ? view(0.94, 6.4, 0.5, 0.73, hero.top - bar, hero.height) : view(0.58, 6.2, 0.68, 0.68, hero.top - bar, hero.height);
+    views.road = view(stacked ? 0.94 : 0.56, 7.2, 0.48, 0.68, 0, height);
+    views.end = view(stacked ? 0.8 : 0.4, stacked ? 9 : 8.6, stacked ? 0.5 : 0.76, 0.78, 0, height);
+    // With reduced motion there are no hauls, so the section itself marks the delivery.
+    hauls.forEach((haul) => Object.assign(haul, haul.el.offsetHeight ? measure(haul.el) : { top: measure(haul.el.nextElementSibling).top - bar, height: 0 }));
+    end.top = measure(end.el).top;
+    if (width !== before[0] || height !== before[1] || renderer.getPixelRatio() !== drawn) { drawn = renderer.getPixelRatio(); renderer.setSize(width, height, false); }
+    aim();
+  }
+  function aim() {
+    const mix = (a, b, t) => ({ across: a.across + (b.across - a.across) * t, cx: a.cx + (b.cx - a.cx) * t, cy: a.cy + (b.cy - a.cy) * t });
+    const { across, cx, cy } = mix(mix(views.hero, views.road, onRoad), views.end, atEnd), down = across * (height / width);
     Object.assign(camera, { left: -across * cx, right: across * (1 - cx), top: down * cy, bottom: -down * (1 - cy) });
     camera.updateProjectionMatrix();
-    renderer.setSize(width, height, false);
   }
   new ResizeObserver(resize).observe(canvas);
+  new ResizeObserver(resize).observe(document.body); // the page grows as its apps load
   resize();
 
   /* Pointer: move to lean, drag to turn, click a container to go to its project. */
@@ -317,8 +341,9 @@ function startYard({ canvas, button, links }) {
   canvas.addEventListener('pointerleave', () => { lean = 0; probe = false; next = -1; waited = 0; });
   function pick() {
     ray.setFromCamera(pointer, camera);
-    if (hot >= 0 && ray.intersectObject(targets[hot]).length) return hot; // it keeps the cursor until the cursor leaves it
-    const hit = ray.intersectObjects(targets)[0];
+    const aboard = targets.filter((target) => !boxes[target.userData.n].userData.flight);
+    if (hot >= 0 && aboard.includes(targets[hot]) && ray.intersectObject(targets[hot]).length) return hot; // it keeps the cursor until the cursor leaves it
+    const hit = ray.intersectObjects(aboard)[0];
     return hit ? hit.object.userData.n : -1;
   }
 
@@ -329,11 +354,57 @@ function startYard({ canvas, button, links }) {
     button.textContent = loaded ? 'Unload the truck' : 'Load the truck';
   });
 
+  /* ---------- Deliveries, driven by the scroll position ---------- */
+
+  let scrolled = scrollY;
+  function travel(dt) {
+    scrolled = still ? scrollY : damp(scrolled, scrollY, 14, dt);
+    if (Math.abs(scrolled - scrollY) > innerHeight * 2) scrolled = scrollY; // jumped to another part of the page
+    const progress = ({ top, height: long }, y) => (still ? Number(y >= top - 1) : clamp01((y + innerHeight - top) / (long || 1)));
+    hauls.forEach((haul) => {
+      haul.at = progress(haul, scrolled);
+      // The last stretch fades to the section's flat colour, in step with the real scroll position.
+      haul.cover.style.opacity = smooth(clamp01((progress(haul, scrollY) - 0.8) / 0.16)).toFixed(3);
+    });
+    onRoad = smooth(clamp01((hauls[0].at - 0.3) / 0.45));
+    atEnd = Number(scrolled + innerHeight * 0.5 > hauls[hauls.length - 1].top + hauls[hauls.length - 1].height);
+    aim();
+  }
+  const flightOf = (n) => {
+    const haul = hauls.find(({ boxes: own }) => own.includes(n)), order = haul.boxes.indexOf(n);
+    return { haul, order, at: clamp01((haul.at - 0.36 - order * 0.05) / 0.54) };
+  };
+  const stand = new THREE.Object3D(), goal = new THREE.Vector3(), side = new THREE.Vector3(), above = new THREE.Vector3(), ahead = new THREE.Vector3();
+  body.add(stand);
+  camera.updateMatrixWorld();
+  camera.matrixWorld.extractBasis(side, above, ahead); // ahead points from the scene to the viewer
+
+  // Moves a container from where it stands on the truck to right in front of the viewer.
+  function fly(mesh, { haul, order, at }) {
+    const { size: [w, h, d] } = CONTAINERS[mesh.userData.n], alone = haul.boxes.length === 1;
+    const wide = camera.right - camera.left, tall = camera.top - camera.bottom;
+    const lift = smooth(clamp01(at / 0.4)), near = smooth(clamp01((at - 0.24) / 0.76));
+    // Alone, it grows until its side covers the screen. Together, each takes a quarter of it.
+    const grown = alone ? Math.max(wide / w, tall / h) * 1.15 : Math.min(wide * 0.36 / w, tall * 0.42 / h);
+    const x = alone ? camera.left - wide * 0.02 + w * grown / 2 : (camera.left + camera.right) / 2 + (order % 2 ? 0.24 : -0.24) * wide, y = alone ? camera.top + tall * 0.02 - h * grown / 2 : (camera.top + camera.bottom) / 2 + (order < 2 ? 0.24 : -0.24) * tall; // alone, its name stays in view
+    stand.position.copy(mesh.position);
+    stand.rotation.copy(mesh.rotation);
+    stand.updateWorldMatrix(true, false);
+    stand.getWorldPosition(mesh.position);
+    stand.getWorldQuaternion(mesh.quaternion);
+    mesh.position.y += lift * 1.35;
+    goal.copy(camera.position).addScaledVector(side, x).addScaledVector(above, y).addScaledVector(ahead, -(d * grown / 2 + 1 + order * 3));
+    mesh.position.lerp(goal, near);
+    mesh.quaternion.slerp(camera.quaternion, near);
+    mesh.scale.setScalar(mesh.scale.x * (grown / mesh.scale.x) ** near);
+  }
+
   const spring = { y: 0, v: 0 };
   let yaw = -0.05, speed = 0, travelled = 0;
 
   function update(dt) {
     clock += dt;
+    travel(dt);
     if (probe && !pressed) {
       const n = pick();
       if (n !== next) { next = n; waited = 0; }
@@ -359,7 +430,16 @@ function startYard({ canvas, button, links }) {
 
       const raised = s.t === 1 && isUp(s.n);
       s.raise = damp(s.raise, raised ? RAISE : 0, 8, dt);
-      const { position, rotation, scale } = poseOf(s.n, s.t, clock);
+      const { position, rotation, scale } = poseOf(s.n, s.t, clock), flight = flightOf(s.n);
+      // When the container below leaves, the one on top is held up and then set down in its place.
+      const under = CONTAINERS[s.n].on === undefined ? 0 : flightOf(CONTAINERS[s.n].on).at;
+      if (under && s.t === 1) position[1] += 1.95 * smooth(clamp01(under / 0.32)) - (1.95 + CONTAINERS[s.n].at[1]) * smooth(clamp01((under - 0.5) / 0.42));
+      if (Boolean(flight.at) !== s.flight) {
+        s.flight = Boolean(flight.at);
+        (s.flight ? scene : body).add(mesh);
+        spring.v += s.flight ? 0.3 : -0.2; // the truck feels it go
+      }
+      mesh.visible = flight.haul.at < 1;
       mesh.position.set(position[0], position[1] + s.raise, position[2]);
       mesh.rotation.set(...rotation);
       mesh.scale.setScalar(scale);
@@ -367,6 +447,7 @@ function startYard({ canvas, button, links }) {
       target.position.set(position[0], position[1] + extra / 2, position[2]);
       target.rotation.copy(mesh.rotation);
       target.scale.set(scale, scale * (1 + extra / size[1]), scale);
+      if (s.flight) fly(mesh, flight);
     });
 
     // Suspension, in small fixed steps so it is stable at any frame rate.
@@ -439,12 +520,18 @@ function startYard({ canvas, button, links }) {
     running = true;
     requestAnimationFrame((now) => { last = now; requestAnimationFrame(frame); });
   }
-  new IntersectionObserver((entries) => { visible = entries[entries.length - 1].isIntersecting; wake(); }).observe(canvas);
+  // Only drawn while one of its windows is on screen.
+  const open = new Set();
+  const watcher = new IntersectionObserver((entries) => {
+    entries.forEach(({ target, isIntersecting }) => (isIntersecting ? open.add(target) : open.delete(target)));
+    visible = open.size > 0;
+    wake();
+  });
+  [heroBox, end.el, ...hauls.map(({ el }) => el)].forEach((el) => watcher.observe(el));
   document.addEventListener('visibilitychange', wake);
 }
 
 (function () {
-  const hero = document.getElementById('hero');
   const start = () => {
     try {
       startYard({
@@ -455,7 +542,7 @@ function startYard({ canvas, button, links }) {
     } catch (error) {
       // No WebGL or no library: the project links in the top bar still work.
       console.warn('3D truck unavailable:', error.message);
-      hero.classList.add('no-3d');
+      document.documentElement.classList.add('no-3d');
     }
   };
   // Labels are painted into textures, so wait for the font, but never for long.
