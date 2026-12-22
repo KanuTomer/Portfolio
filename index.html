@@ -33,7 +33,7 @@
     <nav class="road" id="road" aria-label="Projects">
       <a href="#neural"><span>Routing</span></a>
       <a href="#logiquery"><span>LogiQuery</span></a>
-      <a href="#tribit"><span>Tribit</span></a>
+      <a href="#bandwave"><span>Bandwave</span></a>
       <a href="#presenter"><span>PresenterAI</span></a>
       <a href="#more"><span>More</span></a>
       <svg class="road-truck" id="road-truck" viewBox="0 0 44 22" aria-hidden="true">
@@ -133,26 +133,26 @@
       </div>
     </section>
 
-    <section class="band" id="tribit" style="--bg:#5B21D6;--fg:#fff">
+    <section class="band" id="bandwave" style="--bg:#5B21D6;--fg:#fff">
       <div class="copy">
         <div>
-          <h2>Tribit Connect</h2>
-          <p class="lede">A Windows app for the Tribit XSound Plus 2 speaker, built on a Bluetooth protocol I reverse-engineered.</p>
+          <h2>Bandwave</h2>
+          <p class="lede">A Windows 11 app and widget for Sony earbuds, so you don’t have to reach for your phone.</p>
         </div>
         <div>
-          <p>Change its nine EQ bands while music plays, save curves to the speaker’s own EQ button, or switch them from a Windows 11 widget. Built with C++.</p>
+          <p>Check the batteries, switch noise cancelling and shape the sound with your own EQs, while fifteen lines move with whatever is playing. Built with C++, WinUI 3 and DirectX.</p>
           <p class="links">
-            <a class="button" href="https://github.com/KanuTomer/tribit-connect/releases/latest">Get the app</a>
-            <a href="https://github.com/KanuTomer/tribit-connect">Read the code</a>
+            <a class="button" href="https://github.com/KanuTomer/Bandwave/releases/latest">Get the app</a>
+            <a href="https://github.com/KanuTomer/Bandwave">Read the code</a>
           </p>
         </div>
       </div>
-      <div class="app" id="tribit-app">
+      <div class="app" id="bandwave-app">
         <div class="app-bar">
-          <p>The real app, connected to a simulated speaker.</p>
+          <p>Rebuilt for the browser from the app’s own code, with simulated earbuds.</p>
           <button type="button" class="play" id="eq-play">Play music</button>
         </div>
-        <div class="scaled" data-width="1100" data-height="700"><iframe src="apps/tribit/index.html?showcase" title="Tribit Connect" loading="lazy"></iframe></div>
+        <div class="scaled" data-width="1000" data-height="640" data-narrow="340"><iframe src="apps/bandwave/index.html" title="Bandwave" loading="lazy"></iframe></div>
       </div>
     </section>
 
@@ -199,11 +199,11 @@
           <p>A genetic algorithm that plans routes and packs trucks, with an animated 3D view of every load. This is my dissertation model as a demo.</p>
           <p class="links"><a href="https://adeadkid-3l-sdvrp-demo.hf.space/ga/">Open the demo</a><a href="https://github.com/KanuTomer/GA-based-Truck-Loading">Code</a></p>
         </article>
-        <article class="crate c-bandwave" id="bandwave" style="--bg:#fff">
-          <svg class="art" viewBox="0 0 480 270" role="img" aria-label="Bandwave: sound lines, battery levels and EQs" stroke="#1A1433" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><rect width="480" height="270" fill="#1A1433" stroke="none"/><g class="sway" fill="none"><path d="M-60,21L-40,17.7L-20,17.2L0,19.3L20,23.8L40,29.9L60,36.9L80,44L100,50.5L120,55.8L140,59.8L160,62.3L180,63.5L200,63.8L220,63.6L240,63.4L260,63.5L280,64.1L300,65.1L320,66.3L340,67.4L360,67.8L380,67L400,64.7L420,60.5L440,54.5L460,47L480,38.5L500,29.8L520,21.8L540,15.3" stroke="#E4007C" stroke-width="2.5"/><path d="M-60,31.4L-40,30.2L-20,31.6L0,35.2L20,40.5L40,47L60,53.6L80,59.8L100,64.9L120,68.6L140,70.7L160,71.3L180,70.8L200,69.6L220,68.3L240,67.3L260,66.9L280,67.4L300,68.5L320,70L340,71.5L360,72.3L380,72L400,70.1L420,66.4L440,61L460,54.3L480,46.8L500,39.2L520,32.4L540,27.2" stroke="#5B21D6" stroke-width="3"/><path d="M-60,42.3L-40,43.2L-20,46.3L0,51.3L20,57.4L40,64L60,70.1L80,75.3L100,79L120,80.9L140,81.1L160,79.9L180,77.7L200,75.2L220,72.8L240,71.1L260,70.4L280,70.8L300,72L320,73.8L340,75.5L360,76.7L380,76.8L400,75.3L420,72.2L440,67.5L460,61.6L480,55.1L500,48.8L520,43.4L540,39.6" stroke="#4CC9FF" stroke-width="3.5"/><path d="M-60,53.8L-40,56.7L-20,61.5L0,67.6L20,74.3L40,80.8L60,86.3L80,90.4L100,92.5L120,92.7L140,91L160,88.1L180,84.4L200,80.6L220,77.3L240,75.1L260,74.1L280,74.3L300,75.7L320,77.6L340,79.6L360,81.1L380,81.5L400,80.5L420,78L440,74L460,69.1L480,63.7L500,58.7L520,54.8L540,52.5" stroke="#E4007C" stroke-width="4"/><path d="M-60,65.9L-40,70.6L-20,76.9L0,84L20,91.1L40,97.4L60,102.1L80,104.9L100,105.5L120,103.9L140,100.5L160,95.9L180,90.8L200,85.9L220,81.8L240,79.1L260,77.8L280,78L300,79.4L320,81.5L340,83.7L360,85.4L380,86.2L400,85.6L420,83.7L440,80.6L460,76.7L480,72.6L500,69L520,66.6L540,65.9" stroke="#5B21D6" stroke-width="4.5"/><path d="M-60,78.3L-40,84.9L-20,92.5L0,100.4L20,107.7L40,113.6L60,117.5L80,118.9L100,117.9L120,114.6L140,109.6L160,103.5L180,97.1L200,91.2L220,86.4L240,83.2L260,81.7L280,81.8L300,83.3L320,85.5L340,87.8L360,89.7L380,90.8L400,90.7L420,89.4L440,87.2L460,84.4L480,81.7L500,79.7L520,78.9L540,79.7" stroke="#4CC9FF" stroke-width="4"/><path d="M-60,91.2L-40,99.4L-20,108.2L0,116.7L20,124L40,129.4L60,132.3L80,132.4L100,129.8L120,124.9L140,118.3L160,110.8L180,103.2L200,96.4L220,91.1L240,87.5L260,85.8L280,85.8L300,87.2L320,89.5L340,91.9L360,94L380,95.3L400,95.7L420,95.2L440,93.9L460,92.4L480,91.2L500,90.8L520,91.6L540,93.9" stroke="#E4007C" stroke-width="3.5"/><path d="M-60,104.4L-40,114.1L-20,123.9L0,132.8L20,140L40,144.8L60,146.6L80,145.3L100,141.2L120,134.7L140,126.6L160,117.9L180,109.3L200,101.8L220,95.9L240,91.9L260,90.1L280,90L300,91.3L320,93.5L340,96L360,98.3L380,99.9L400,100.8L420,101L440,100.8L460,100.7L480,101L500,102.3L520,104.7L540,108.6" stroke="#5B21D6" stroke-width="3"/><path d="M-60,117.9L-40,128.8L-20,139.4L0,148.7L20,155.6L40,159.6L60,160.2L80,157.6L100,152L120,144.1L140,134.7L160,124.9L180,115.4L200,107.2L220,100.9L240,96.7L260,94.5L280,94.3L300,95.6L320,97.7L340,100.1L360,102.5L380,104.4L400,105.9L420,107L440,107.9L460,109.2L480,111.2L500,114.1L520,118.3L540,123.6" stroke="#4CC9FF" stroke-width="2.5"/></g><text x="150" y="186" font-size="27" fill="#FFFFFF" stroke="none" text-anchor="middle" font-weight="700">82</text><rect x="122" y="195" width="56" height="6" rx="3" fill="#4A3F78" stroke="none"/><rect x="122" y="195" width="45.92" height="6" rx="3" fill="#FFC928" stroke="none"/><text x="240" y="186" font-size="27" fill="#FFFFFF" stroke="none" text-anchor="middle" font-weight="700">61</text><rect x="212" y="195" width="56" height="6" rx="3" fill="#4A3F78" stroke="none"/><rect x="212" y="195" width="34.16" height="6" rx="3" fill="#FFC928" stroke="none"/><text x="330" y="186" font-size="27" fill="#FFFFFF" stroke="none" text-anchor="middle" font-weight="700">79</text><rect x="302" y="195" width="56" height="6" rx="3" fill="#4A3F78" stroke="none"/><rect x="302" y="195" width="44.24" height="6" rx="3" fill="#FFC928" stroke="none"/><rect x="24" y="222" width="80" height="62" fill="#E4007C"/><path d="M34 250q15 -14 30 0t30 0" fill="none" stroke="#FFFFFF"/><rect x="112" y="222" width="80" height="62" fill="#4CC9FF"/><path d="M122 242q15 12 30 0t30 0" fill="none" stroke="#1A1433"/><rect x="200" y="222" width="80" height="62" fill="#FF4B1F"/><path d="M210 246q15 -8 30 0t30 0" fill="none" stroke="#FFFFFF"/><rect x="288" y="222" width="80" height="62" fill="#FF9CCB"/><path d="M298 252q15 -16 30 0t30 0" fill="none" stroke="#1A1433"/><rect x="376" y="222" width="80" height="62" fill="#5B21D6"/><path d="M386 244q15 10 30 0t30 0" fill="none" stroke="#FFFFFF"/></svg>
-          <h3>Bandwave</h3>
-          <p>A Windows app and widget for Sony earbuds: battery, noise cancelling and custom EQs.</p>
-          <p class="links"><a href="https://github.com/KanuTomer/Bandwave/releases/latest">Get the app</a><a href="https://github.com/KanuTomer/Bandwave">Code</a></p>
+        <article class="crate c-tribit" id="tribit" style="--bg:#fff">
+          <svg class="art" viewBox="0 0 480 270" role="img" aria-label="A Tribit speaker and its nine EQ bands" stroke="#1A1433" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><rect width="480" height="270" fill="#4CC9FF" stroke="none"/><path d="M0 214H480V270H0z" fill="#FFC928" stroke="none"/><path d="M0 214H480"/><rect x="190" y="30" width="272" height="124" rx="6" fill="#fff"/><g stroke="#C9C3E6" stroke-width="2"><path d="M214 46V138"/><path d="M242 46V138"/><path d="M270 46V138"/><path d="M298 46V138"/><path d="M326 46V138"/><path d="M354 46V138"/><path d="M382 46V138"/><path d="M410 46V138"/><path d="M438 46V138"/></g><path d="M214,78C228 78 228 62 242 62C256 62 256 84 270 84C284 84 284 108 298 108C312 108 312 96 326 96C340 96 340 70 354 70C368 70 368 58 382 58C396 58 396 80 410 80C424 80 424 100 438 100" fill="none" stroke="#E4007C" stroke-width="5"/><circle cx="214" cy="78" r="6" fill="#fff"/><circle cx="242" cy="62" r="6" fill="#fff"/><circle cx="270" cy="84" r="6" fill="#fff"/><circle cx="298" cy="108" r="6" fill="#fff"/><circle cx="326" cy="96" r="6" fill="#fff"/><circle cx="354" cy="70" r="6" fill="#fff"/><circle cx="382" cy="58" r="6" fill="#fff"/><circle cx="410" cy="80" r="6" fill="#fff"/><circle cx="438" cy="100" r="6" fill="#fff"/><g class="nod"><rect x="42" y="116" width="250" height="104" rx="46" fill="#1A1433"/><g fill="none" stroke="#5B4FA0" stroke-width="2.5"><path d="M70 142H264" stroke-dasharray="1 9"/><path d="M66 159H268" stroke-dasharray="1 9"/><path d="M70 176H264" stroke-dasharray="1 9"/><path d="M66 193H268" stroke-dasharray="1 9"/></g><rect x="126" y="155" width="82" height="26" rx="4" fill="#5B21D6" stroke="none"/><text x="167" y="174" text-anchor="middle" fill="#fff" stroke="none" font-family="Archivo, sans-serif" font-size="17" font-weight="800">TRIBIT</text><rect x="116" y="107" width="102" height="13" rx="6" fill="#FF4B1F"/></g></svg>
+          <h3>Tribit Connect</h3>
+          <p>A Windows app and widget for a Tribit speaker, built on a Bluetooth protocol I reverse-engineered.</p>
+          <p class="links"><a href="https://github.com/KanuTomer/tribit-connect/releases/latest">Get the app</a><a href="https://github.com/KanuTomer/tribit-connect">Code</a></p>
         </article>
         <article class="crate c-safeguard" id="safeguard" style="--bg:#FF9A3D">
           <svg class="art" viewBox="0 0 480 270" role="img" aria-label="SafeGuard: a location trail on a map, with a shield" stroke="#1A1433" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><rect width="480" height="270" fill="#FFC27A" stroke="none"/><g transform="translate(60 0)"><path d="M-80 77L440 23M-80 197L440 143M-55-10L-15 290M90-10L130 290M250-10L290 290M395-10L435 290" stroke="#FFE9C7" stroke-width="22"/><path d="M60 215L104 176 178 168 186 96 262 86" fill="none" stroke="#0A4DFF" stroke-width="6" stroke-dasharray="1 13"/><circle cx="60" cy="215" r="9" fill="#FFFFFF"/><circle cx="178" cy="168" r="9" fill="#FFFFFF"/><circle class="ping" cx="264" cy="86" r="30" fill="#E4007C" stroke="none" opacity=".3"/><path d="M264 92c-20-24-26-34-26-46a26 26 0 0 1 52 0c0 12-6 22-26 46z" fill="#E4007C"/><circle cx="264" cy="46" r="9" fill="#FFFFFF"/><path d="M250 176l42-14 42 14v30c0 28-18 44-42 54-24-10-42-26-42-54z" fill="#0A4DFF"/><path d="M274 210l13 13 24-27" fill="none" stroke="#FFFFFF" stroke-width="7"/></g></svg>

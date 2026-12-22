@@ -54,112 +54,79 @@ function logiqueryApp() {
   });
 }
 
-/* ---------- Tribit Connect: music that follows the app's EQ ---------- */
+/* ---------- Bandwave: music that follows the app's EQ ---------- */
 
-const BANDS = [80, 150, 300, 600, 1200, 2500, 5000, 9000, 13000];
-const EQ_RANGE = 8;
+const BANDS = [400, 1000, 2500, 6300, 16000]; // then Clear Bass
+const EQ_RANGE = 10;
 
-// A small looping tune, synthesised so there is no audio file to load.
-function createPlayer(gains) {
+// The music. To change it, replace music.mp3 in this folder with any other MP3 of the same name.
+const TRACK = 'music.mp3';
+
+function createPlayer(gains, onMissing) {
+  const track = new Audio(TRACK);
+  track.loop = true;
+  track.addEventListener('error', onMissing);
+  const play = () => track.play().catch(() => {}); // stopped before it began, or missing (handled above)
+  // When the page is opened straight from the folder, browsers don't let it touch a file's sound: it plays without the EQ.
+  if (location.protocol === 'file:') return { setBand() {}, start: play, stop: () => track.pause() };
+
   const audio = new (window.AudioContext || window.webkitAudioContext)();
-  const mix = new GainNode(audio, { gain: 0.42 });
-  const filters = BANDS.map((frequency, i) => new BiquadFilterNode(audio, { type: 'peaking', frequency, Q: 1.3, gain: gains[i] }));
-  const limiter = new DynamicsCompressorNode(audio, { threshold: -10, ratio: 8 });
+  const source = new MediaElementAudioSourceNode(audio, { mediaElement: track });
+  const room = new GainNode(audio, { gain: 0.6 }); // so that raising a band doesn't distort
+  const filters = BANDS.map((frequency, i) => new BiquadFilterNode(audio, { type: 'peaking', frequency, Q: 1, gain: gains[i] }));
+  filters.push(new BiquadFilterNode(audio, { type: 'lowshelf', frequency: 110, gain: gains[5] }));
+  const limiter = new DynamicsCompressorNode(audio, { threshold: -6, ratio: 12 });
   const out = new GainNode(audio, { gain: 0 });
-  const analyser = new AnalyserNode(audio, { fftSize: 2048, smoothingTimeConstant: 0.82 });
-  [mix, ...filters, limiter, out, analyser, audio.destination].reduce((a, b) => a.connect(b));
-
-  const noise = new AudioBuffer({ length: audio.sampleRate, sampleRate: audio.sampleRate });
-  noise.getChannelData(0).forEach((_, i, data) => { data[i] = Math.random() * 2 - 1; });
-  const pitch = (midi) => 440 * 2 ** ((midi - 69) / 12);
-
-  function voice(type, frequency, at, length, level, cutoff) {
-    const osc = new OscillatorNode(audio, { type, frequency });
-    const filter = new BiquadFilterNode(audio, { type: 'lowpass', frequency: cutoff });
-    const env = new GainNode(audio, { gain: 0 });
-    env.gain.setValueAtTime(0, at);
-    env.gain.linearRampToValueAtTime(level, at + 0.012);
-    env.gain.exponentialRampToValueAtTime(0.0008, at + length);
-    osc.connect(filter).connect(env).connect(mix);
-    osc.start(at);
-    osc.stop(at + length + 0.02);
-    return osc;
-  }
-  function hit(at, length, level, type, frequency) {
-    const source = new AudioBufferSourceNode(audio, { buffer: noise });
-    const filter = new BiquadFilterNode(audio, { type, frequency });
-    const env = new GainNode(audio, { gain: level });
-    env.gain.setValueAtTime(level, at);
-    env.gain.exponentialRampToValueAtTime(0.0008, at + length);
-    source.connect(filter).connect(env).connect(mix);
-    source.start(at, Math.random() * 0.5, length + 0.02);
-  }
-
-  const chords = [[57, 60, 64, 67], [53, 57, 60, 64], [48, 55, 60, 64], [55, 59, 62, 65]];
-  const roots = [33, 29, 36, 31];
-  const sixteenth = 60 / 94 / 4;
-  let step = 0, nextAt = 0, timer = 0, wanted = false;
-
-  function play(s, at) {
-    const bar = Math.floor(s / 16) % 4, beat = s % 16;
-    if (beat === 0) chords[bar].forEach((m) => voice('sawtooth', pitch(m), at, sixteenth * 15, 0.055, 2600));
-    if (beat % 8 === 0 || beat === 10) {
-      voice('sine', 150, at, 0.32, 0.75, 1200).frequency.exponentialRampToValueAtTime(42, at + 0.13);
-    }
-    if (beat === 4 || beat === 12) hit(at, 0.17, 0.3, 'bandpass', 1900);
-    if (beat % 2 === 0) hit(at, beat % 4 === 2 ? 0.09 : 0.035, 0.13, 'highpass', 7500);
-    if ([0, 3, 6, 11].includes(beat)) voice('triangle', pitch(roots[bar]), at, sixteenth * 2.6, 0.5, 700);
-    if ([2, 5, 7, 10, 13, 15].includes(beat)) voice('triangle', pitch(chords[bar][(s * 3) % 4] + 12), at, 0.3, 0.13, 6000);
-  }
-  function schedule() {
-    while (nextAt < audio.currentTime + 0.35) {
-      play(step, nextAt);
-      nextAt += sixteenth;
-      step = (step + 1) % 64;
-    }
-  }
+  [source, room, ...filters, limiter, out, audio.destination].reduce((a, b) => a.connect(b));
+  const analyser = new AnalyserNode(audio, { fftSize: 2048, smoothingTimeConstant: 0 });
+  source.connect(analyser); // before the EQ, as in the app: the EQ itself happens in the earbuds
+  let pause = 0;
 
   return {
     analyser,
     setBand: (i, gain) => filters[i].gain.setTargetAtTime(gain, audio.currentTime, 0.03),
-    async start() {
-      wanted = true;
-      await audio.resume();
-      if (!wanted) return; // stopped again while the audio was waking up
-      nextAt = Math.max(nextAt, audio.currentTime + 0.05);
-      out.gain.setTargetAtTime(0.85, audio.currentTime, 0.03);
-      schedule();
-      clearInterval(timer);
-      timer = setInterval(schedule, 90);
+    start() {
+      clearTimeout(pause);
+      audio.resume();
+      play();
+      out.gain.setTargetAtTime(0.9, audio.currentTime, 0.03);
     },
     stop() {
-      wanted = false;
-      clearInterval(timer);
       out.gain.setTargetAtTime(0, audio.currentTime, 0.04);
-      timer = 0;
-      setTimeout(() => { if (!timer) audio.suspend(); }, 300);
+      pause = setTimeout(() => { track.pause(); audio.suspend(); }, 250);
     },
   };
 }
 
-function tribitApp() {
-  const app = byId('tribit-app'), frame = app.querySelector('iframe'), button = byId('eq-play');
-  let gains = BANDS.map(() => 0), player = null, playing = false, timer = 0, bins = null;
+// What the app hears: the loudest part of each band, from -55 to -10 dB as 0 to 1.
+const LEVEL_EDGES = [30, 90, 220, 500, 1100, 2500, 6000, 16000];
+const FINE_EDGES = Array.from({ length: 49 }, (_, i) => 180 * (20000 / 180) ** (i / 48));
+
+function bandwaveApp() {
+  const app = byId('bandwave-app'), frame = app.querySelector('iframe'), button = byId('eq-play');
+  let gains = [0, 0, 0, 0, 0, 0], player = null, playing = false, timer = 0, bins = null;
   fillWindow(app.querySelector('.scaled'));
 
   addEventListener('message', (event) => {
-    if (event.source !== frame.contentWindow || event.data?.from !== 'tribit') return;
-    const bands = event.data.bands;
-    if (!Array.isArray(bands) || bands.length !== BANDS.length || !bands.every(Number.isFinite)) return;
-    gains = bands.map((g) => Math.max(-EQ_RANGE, Math.min(EQ_RANGE, g)));
+    if (event.source !== frame.contentWindow || event.data?.from !== 'bandwave') return;
+    const { curve } = event.data;
+    if (!Array.isArray(curve) || curve.length !== gains.length || !curve.every(Number.isFinite)) return;
+    gains = curve.map((g) => Math.max(-EQ_RANGE, Math.min(EQ_RANGE, g)));
     gains.forEach((g, i) => player?.setBand(i, g));
   });
 
-  function sendSpectrum() {
-    player.analyser.getByteFrequencyData(bins);
-    const hertz = player.analyser.context.sampleRate / 2 / bins.length;
-    const bands = BANDS.map((hz) => bins[Math.min(bins.length - 1, Math.round(hz / hertz))] / 255);
-    frame.contentWindow.postMessage({ type: 'spectrum', playing: true, bands }, '*');
+  function sendLevels() {
+    if (!player.analyser) { frame.contentWindow.postMessage({ type: 'music', playing: true }, '*'); return; }
+    bins ||= new Float32Array(player.analyser.frequencyBinCount);
+    player.analyser.getFloatFrequencyData(bins);
+    const hertz = player.analyser.context.sampleRate / player.analyser.fftSize;
+    const levels = (edges) => edges.slice(1).map((edge, i) => {
+      const from = Math.max(1, Math.floor(edges[i] / hertz)), to = Math.min(bins.length - 1, Math.max(from, Math.floor(edge / hertz)));
+      let peak = -200;
+      for (let k = from; k <= to; k++) peak = Math.max(peak, bins[k]);
+      return Math.max(0, Math.min(1, (peak + 13.5 + 55) / 45)); // the browser's window reads 13.5 dB lower than the app's
+    });
+    frame.contentWindow.postMessage({ type: 'music', playing: true, levels: levels(LEVEL_EDGES), fine: levels(FINE_EDGES) }, '*');
   }
   function setPlaying(on) {
     if (on === playing) return;
@@ -167,14 +134,17 @@ function tribitApp() {
     button.textContent = on ? 'Stop music' : 'Play music';
     clearInterval(timer);
     if (on) {
-      player ||= createPlayer(gains);
+      player ||= createPlayer(gains, () => {
+        setPlaying(false);
+        button.textContent = 'Music file missing';
+        button.disabled = true;
+      });
       gains.forEach((g, i) => player.setBand(i, g));
-      bins ||= new Uint8Array(player.analyser.frequencyBinCount);
       player.start();
-      timer = setInterval(sendSpectrum, 50);
+      timer = setInterval(sendLevels, 25);
     } else {
       player.stop();
-      frame.contentWindow.postMessage({ type: 'spectrum', playing: false }, '*');
+      frame.contentWindow.postMessage({ type: 'music', playing: false }, '*');
     }
   }
   button.addEventListener('click', () => setPlaying(!playing));
@@ -251,7 +221,7 @@ function loadReplay() {
 }
 
 // One broken demo must not take the others down with it.
-[routingApp, logiqueryApp, tribitApp, presenterApp, loadReplay].forEach((start) => {
+[routingApp, logiqueryApp, bandwaveApp, presenterApp, loadReplay].forEach((start) => {
   try { start(); } catch (error) { console.error(error); }
 });
 

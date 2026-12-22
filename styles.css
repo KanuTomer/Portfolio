@@ -250,7 +250,7 @@ td { padding-left: .75rem; white-space: nowrap; }
   .app .logiquery-frame { flex: none; height: 620px; }
   .scaled { flex: none; overflow: auto hidden; }
   #routing-app .scaled { height: 860px; }
-  #tribit-app .scaled { height: max(390px, 60vw); }
+  #bandwave-app .scaled { height: 600px; }
   .desk { flex: none; min-height: 560px; padding: 1rem .75rem; }
 }
 

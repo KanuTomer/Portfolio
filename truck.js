@@ -13,8 +13,8 @@ const CONTAINERS = [
   { name: 'GA loading', href: '#ga', color: '#4CC9FF', dark: true, at: [0, 1.3, 0], size: [1.6, 0.55, 1.1], on: 0, float: [0, 2] },
   { name: 'LogiQuery', href: '#logiquery', color: '#0A4DFF', at: [2.2, 0, 0], size: [1.6, 1.5, 1.1], float: [-0.9, 3.2] },
   { name: 'SnapBot', href: '#snapbot', color: '#00805A', at: [3.8, 0, 0], size: [1.2, 1.1, 1.1], float: [2.15, 3.45] },
-  { name: 'Tribit Connect', href: '#tribit', color: '#5B21D6', at: [0, 0, 1.1], size: [1.5, 1, 0.9], float: [-1.5, 1.95] },
-  { name: 'Bandwave', href: '#bandwave', color: '#FFFFFF', dark: true, at: [1.5, 0, 1.1], size: [1.1, 0.7, 0.9], float: [1.25, 2.1] },
+  { name: 'Bandwave', href: '#bandwave', color: '#5B21D6', at: [0, 0, 1.1], size: [1.5, 1, 0.9], float: [-1.5, 1.95] },
+  { name: 'Tribit Connect', href: '#tribit', color: '#FFFFFF', dark: true, at: [1.5, 0, 1.1], size: [1.1, 0.7, 0.9], float: [1.25, 2.1] },
   { name: 'PresenterAI', href: '#presenter', color: '#FF4B1F', dark: true, at: [2.6, 0, 1.1], size: [1.4, 1, 0.9], float: [2.6, 2.6] },
   { name: 'Lexora', href: '#lexora', color: '#FF9CCB', dark: true, at: [4, 0, 1.1], size: [1, 0.75, 0.9], float: [3.4, 3.3] },
 ];
