@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kanu Tomer, AI and optimization software</title>
+  <meta name="description" content="Kanu Tomer builds AI and optimization software for logistics, full-stack web apps, and Windows apps for audio gear.">
+  <meta name="theme-color" content="#E4EAF1">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Kanu Tomer makes hard things fit">
+  <meta property="og:description" content="AI and optimization software for logistics, full-stack web apps, and Windows apps for audio gear.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' stroke='%2314213D' stroke-width='1.5' stroke-linejoin='round'%3E%3Cpath fill='%23E9C08A' d='M16 3 28 10 16 17 4 10z'/%3E%3Cpath fill='%23D09A5B' d='M4 10v12l12 7V17z'/%3E%3Cpath fill='%23AF7738' d='M28 10v12l-12 7V17z'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..700&display=swap">
+  <link rel="stylesheet" href="styles.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#projects">Skip to projects</a>
+
+  <header class="site-head wrap">
+    <a class="site-name" href="#top">Kanu Tomer</a>
+    <nav aria-label="Main">
+      <a href="#projects">Projects</a>
+      <a href="#contact">Contact</a>
+      <a href="https://github.com/KanuTomer">GitHub</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="hero wrap">
+      <div class="hero-copy">
+        <h1>Kanu Tomer makes hard things fit.</h1>
+        <p class="lede">I build AI and optimization software for logistics, full-stack web apps, and Windows apps for audio gear.</p>
+        <div class="actions">
+          <a class="button" href="#projects">See the projects</a>
+          <a class="text-link" href="#contact">Get in touch</a>
+        </div>
+      </div>
+      <div class="hero-truck">
+        <svg id="truck" viewBox="-122 -138 476 452" role="group" aria-label="A truck loaded with boxes, each one linking to a project"></svg>
+        <p id="truck-note" class="truck-note">Every box is a project. Pick one to read about it.</p>
+      </div>
+    </section>
+
+    <section id="projects" class="wrap" aria-labelledby="projects-title">
+      <h2 id="projects-title" class="section-title">Four stops worth making</h2>
+
+      <div class="route" id="route">
+        <svg class="route-map" id="route-map" aria-hidden="true"></svg>
+
+        <article class="stop" id="neural">
+          <div class="stop-copy">
+            <h3>Neural truck routing</h3>
+            <p class="stop-lede">Plans delivery routes for a fleet of trucks when every truck’s boxes must physically fit inside.</p>
+            <p>An attention model picks the next customer one at a time. It learned by reinforcement learning, with no example solutions, and a 3D packer confirms every truck. It extends my dissertation, where one customer’s order can be split across several trucks.</p>
+            <p class="built">Built with Python, PyTorch and Docker</p>
+            <p class="links">
+              <a class="button" href="https://adeadkid-3l-sdvrp-demo.hf.space">Open the demo</a>
+              <a class="text-link" href="https://github.com/KanuTomer/neural-3l-sdvrp">Read the code</a>
+            </p>
+            <p class="status" id="demo-status"><span class="status-dot" aria-hidden="true"></span><span class="status-text">Live demo on Hugging Face</span></p>
+          </div>
+          <div class="panel glow">
+            <table>
+              <caption>Average route distance on 100 test problems with large orders that can be split</caption>
+              <thead><tr><th scope="col">Method</th><th scope="col">Distance</th><th scope="col">Time</th></tr></thead>
+              <tbody>
+                <tr class="best"><th scope="row">Neural route builder</th><td>10,503</td><td>0.20 s</td></tr>
+                <tr><th scope="row">Baseline genetic algorithm</th><td>10,839</td><td>9.3 s</td></tr>
+                <tr><th scope="row">My dissertation’s genetic algorithm</th><td>10,905</td><td>4.3 s</td></tr>
+                <tr><th scope="row">Clarke-Wright savings</th><td>11,095</td><td>0.02 s</td></tr>
+              </tbody>
+            </table>
+            <p class="panel-note">Shorter is better. When orders can’t be split, the network does no better than the genetic algorithms.</p>
+          </div>
+        </article>
+
+        <article class="stop" id="logiquery">
+          <div class="stop-copy">
+            <h3>LogiQuery</h3>
+            <p class="stop-lede">Ask a logistics question in plain English and get the answer, the table, and the SQL that produced it.</p>
+            <p>The language model never touches the database directly. Each query is parsed, limited to a single read, capped and timed, then run by a role that can’t write. If a query fails, the agent reads the error and repairs it.</p>
+            <p class="built">Built with Python, FastAPI, React and PostgreSQL</p>
+            <p class="links">
+              <a class="button" href="https://logiquery.vercel.app">Ask it something</a>
+              <a class="text-link" href="https://github.com/KanuTomer/AI-Data-Analyst">Read the code</a>
+            </p>
+            <p class="status"><span class="status-text">After a quiet spell, the first answer can take up to a minute.</span></p>
+          </div>
+          <div class="panel glow">
+            <p class="ask">Which transporter has the highest late-delivery rate?</p>
+            <p class="answer">Thar Transport Services has the highest late-delivery rate at 38.32% (2,194 late deliveries out of 5,725 delivered shipments).</p>
+            <p class="panel-note">On 20 held-out questions, accuracy rose from 25% with table names alone to 100% with the full agent. The data is synthetic.</p>
+          </div>
+        </article>
+
+        <article class="stop" id="tribit">
+          <div class="stop-copy">
+            <h3>Tribit Connect</h3>
+            <p class="stop-lede">A Windows home for the Tribit XSound Plus 2 speaker, built on a Bluetooth protocol I reverse-engineered.</p>
+            <p>Draw a nine-band EQ and the speaker plays it as you move. Save your own curves to the speaker’s EQ button, or switch them from a Windows 11 widget. No phone, account or cloud needed.</p>
+            <p class="built">Built with C++ for Windows 11</p>
+            <p class="links">
+              <a class="button" href="https://github.com/KanuTomer/tribit-connect/releases">Get the app</a>
+              <a class="text-link" href="https://github.com/KanuTomer/tribit-connect">Read the code</a>
+            </p>
+          </div>
+          <div class="panel panel-image glow">
+            <img src="https://raw.githubusercontent.com/KanuTomer/tribit-connect/main/docs/images/home-light.png" alt="Tribit Connect showing the speaker’s home page" width="1280" height="800" loading="lazy">
+          </div>
+        </article>
+
+        <article class="stop" id="presenter">
+          <div class="stop-copy">
+            <h3>PresenterAI</h3>
+            <p class="stop-lede">A Windows copilot for presentations that finds the supporting detail in your own documents.</p>
+            <p>It indexes slides, PDFs and notes on your PC, then sends only the passages that matter to the model. Answers come back short enough to say out loud.</p>
+            <p class="built">Built with TypeScript, Electron, .NET and SQLite</p>
+            <p class="links">
+              <a class="button" href="https://github.com/KanuTomer/Presentation-Helper">Read the code</a>
+            </p>
+          </div>
+          <div class="panel glow split">
+            <div>
+              <h4>Stays on your PC</h4>
+              <ul><li>Your documents</li><li>The search index</li><li>Conversation history</li></ul>
+            </div>
+            <div>
+              <h4>Sent for an answer</h4>
+              <ul><li>Your question and its context</li><li>Up to five matching passages</li><li>Snapshots and system audio, when you capture them</li></ul>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="wrap" aria-labelledby="aboard-title">
+      <h2 id="aboard-title" class="section-title">Also on board</h2>
+      <div class="load">
+        <article class="crate glow crate-ga" id="ga">
+          <h3>GA truck loading</h3>
+          <p>A genetic algorithm that plans routes and packs trucks, with an animated 3D view of every load. This is the demo of my dissertation model.</p>
+          <p class="links"><a href="https://adeadkid-3l-sdvrp-demo.hf.space/ga/">Open the demo</a><a href="https://github.com/KanuTomer/GA-based-Truck-Loading">Code</a></p>
+        </article>
+        <article class="crate glow crate-bandwave" id="bandwave">
+          <h3>Bandwave</h3>
+          <p>A Windows app and widget for Sony earbuds: battery, noise cancelling and custom EQs.</p>
+          <p class="links"><a href="https://github.com/KanuTomer/Bandwave">Code</a></p>
+        </article>
+        <article class="crate glow crate-safeguard" id="safeguard">
+          <h3>SafeGuard</h3>
+          <p>A learning project in personal safety, on the web and React Native.</p>
+          <p class="links"><a href="https://safe-guard-peach.vercel.app">Open</a><a href="https://github.com/KanuTomer/SafeGuard">Code</a></p>
+        </article>
+        <article class="crate glow crate-lexora" id="lexora">
+          <h3>Lexora</h3>
+          <p>A moderated library where college classes share notes and past papers.</p>
+          <p class="links"><a href="https://lexora-liard.vercel.app">Open</a><a href="https://github.com/KanuTomer/Lexora">Code</a></p>
+        </article>
+        <article class="crate glow crate-snapbot" id="snapbot">
+          <h3>SnapBot</h3>
+          <p>A website chatbot that answers from an organization’s own knowledge and cites its sources.</p>
+          <p class="links"><a href="https://shunyity-chatbot-pilot.vercel.app">Open</a><a href="https://github.com/KanuTomer/Snapbot-Chatbot">Code</a></p>
+        </article>
+        <article class="crate glow crate-parliament" id="parliament">
+          <h3>Parliament data scrapers</h3>
+          <p>Structured data on Indian MPs and MLAs, collected from Sansad, Myneta, NEVA and Wikipedia.</p>
+          <p class="links"><a href="https://github.com/KanuTomer/parliament-data-scrapers">Code</a></p>
+        </article>
+      </div>
+    </section>
+
+    <section class="wrap tools" aria-labelledby="tools-title">
+      <h2 id="tools-title" class="section-title">What I work with</h2>
+      <dl>
+        <div><dt>AI and optimization</dt><dd>Python, PyTorch, FastAPI</dd></div>
+        <div><dt>Web</dt><dd>TypeScript, React, Node.js, PostgreSQL, Supabase</dd></div>
+        <div><dt>Windows</dt><dd>C++, Electron</dd></div>
+        <div><dt>Shipping</dt><dd>Docker, GitHub Actions</dd></div>
+      </dl>
+    </section>
+  </main>
+
+  <footer id="contact" class="contact">
+    <div class="wrap">
+      <h2>Got something that won’t fit?</h2>
+      <p><a class="mail" href="mailto:kanutomer2008@gmail.com">kanutomer2008@gmail.com</a></p>
+      <p class="links">
+        <a href="https://github.com/KanuTomer">GitHub</a>
+        <a href="https://linkedin.com/in/kanu-tomer">LinkedIn</a>
+        <a href="https://www.youtube.com/@adeadkid">YouTube</a>
+      </p>
+    </div>
+  </footer>
+</body>
+</html>
