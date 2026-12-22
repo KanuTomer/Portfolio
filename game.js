@@ -414,11 +414,17 @@ function routingGame() {
 (() => {
   const app = document.getElementById('game-app');
   if (!app) return;
-  // Starts shortly before it comes into view.
-  const watcher = new IntersectionObserver(([entry]) => {
-    if (!entry.isIntersecting) return;
+  let started = false;
+  const begin = () => {
+    if (started) return;
+    started = true;
     watcher.disconnect();
     try { routingGame(); } catch (error) { console.warn('The routing game is unavailable:', error); app.hidden = true; }
-  }, { rootMargin: '700px' });
+  };
+  // Set up in a quiet moment on the title screen, so it doesn't interrupt the container that carries it in.
+  const watcher = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) begin(); }, { rootMargin: '300px' });
   watcher.observe(app);
+  const quiet = window.requestIdleCallback || ((run) => setTimeout(run, 300));
+  const soon = () => setTimeout(() => quiet(begin, { timeout: 2500 }), 1200); // after the truck has loaded up
+  if (document.readyState === 'complete') soon(); else addEventListener('load', soon);
 })();

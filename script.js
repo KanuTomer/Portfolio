@@ -96,3 +96,52 @@ document.querySelectorAll('details').forEach((box) => {
     box.classList.toggle('unfolded', opening);
   });
 });
+
+/* ---------- A mouse wheel glides ---------- */
+
+// Trackpads and touch already scroll smoothly, but a notched wheel moves the page in steps, and the containers fly
+// with the page. This turns the steps into one movement. Everything else keeps the browser's own scrolling.
+(function () {
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  let goal = 0, at = 0, last = 0, moving = 0;
+
+  const stop = () => { cancelAnimationFrame(moving); moving = 0; };
+  function glide(now) {
+    if (Math.abs(scrollY - at) > 3) { stop(); return; } // something else scrolled the page: let it
+    const seconds = Math.min(0.05, (now - last) / 1000 || 1 / 60);
+    last = now;
+    at += (goal - at) * (1 - Math.exp(-seconds * 9));
+    if (Math.abs(goal - at) < 0.5) at = goal;
+    scrollTo({ top: at, behavior: 'instant' });
+    at = Math.abs(scrollY - at) < 1.5 ? at : scrollY; // the browser may round it
+    moving = at === goal ? 0 : requestAnimationFrame(glide);
+  }
+  // Is the pointer over something that can still scroll this way by itself?
+  function scrollsInside(target, down) {
+    for (let el = target; el && el.nodeType === 1 && el !== document.documentElement; el = el.parentElement) {
+      const room = el.scrollHeight - el.clientHeight;
+      if (room < 2 || (down ? el.scrollTop > room - 2 : el.scrollTop < 1)) continue;
+      const root = el === el.ownerDocument.documentElement, { overflowY } = el.ownerDocument.defaultView.getComputedStyle(el);
+      if (/auto|scroll/.test(overflowY) || (root && overflowY !== 'hidden')) return true;
+    }
+    return false;
+  }
+  function onWheel(event) {
+    const notched = event.deltaMode === 1 || (event.wheelDeltaY && Math.abs(event.wheelDeltaY) % 120 === 0);
+    if (!notched || !event.deltaY || event.ctrlKey || event.shiftKey || event.defaultPrevented || calm.matches) { if (event.deltaY) stop(); return; }
+    if (scrollsInside(event.target, event.deltaY > 0)) return;
+    event.preventDefault();
+    if (!moving) { goal = at = scrollY; last = 0; }
+    const step = event.deltaMode === 1 ? event.deltaY * 33 : event.deltaY;
+    goal = Math.max(0, Math.min(document.documentElement.scrollHeight - innerHeight, goal + step));
+    moving ||= requestAnimationFrame(glide);
+  }
+  addEventListener('wheel', onWheel, { passive: false });
+  // The apps from this site pass their wheel on. LogiQuery is another site, so the browser handles it there.
+  document.querySelectorAll('iframe').forEach((frame) => {
+    const listen = () => { try { frame.contentWindow.addEventListener('wheel', onWheel, { passive: false }); } catch { /* another site */ } };
+    frame.addEventListener('load', listen);
+    listen();
+  });
+  ['keydown', 'pointerdown', 'click', 'hashchange'].forEach((type) => addEventListener(type, stop, { capture: true, passive: true }));
+})();

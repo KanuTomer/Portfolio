@@ -313,9 +313,11 @@ function startYard({ canvas, button, links }) {
     pointer.set(((event.clientX - rect.left) / width) * 2 - 1, 1 - ((event.clientY - rect.top) / height) * 2);
     probe = true;
   }
+  // The truck leans towards the cursor wherever it is on the page, so crossing a link or a button doesn't swing it back.
+  addEventListener('pointermove', (event) => { if (event.pointerType === 'mouse') lean = (event.clientX / width * 2 - 1) * 0.28; }, { passive: true });
+  document.documentElement.addEventListener('pointerleave', () => { lean = 0; });
   canvas.addEventListener('pointermove', (event) => {
     place(event);
-    if (event.pointerType === 'mouse') lean = pointer.x * 0.28;
     if (pressed) {
       dragged += (event.clientX - pressed.x) * 0.008;
       pressed.moved += Math.abs(event.clientX - pressed.x);
@@ -360,7 +362,7 @@ function startYard({ canvas, button, links }) {
     links.append(link);
   });
 
-  canvas.addEventListener('pointerleave', () => { lean = 0; probe = false; next = -1; waited = 0; });
+  canvas.addEventListener('pointerleave', () => { probe = false; next = -1; waited = 0; });
   function pick() {
     ray.setFromCamera(pointer, camera);
     const aboard = targets.filter((target) => !boxes[target.userData.n].userData.flight);
@@ -379,9 +381,8 @@ function startYard({ canvas, button, links }) {
   /* ---------- Deliveries, driven by the scroll position ---------- */
 
   let scrolled = scrollY, travelled = 0;
-  function travel(dt) {
-    scrolled = still ? scrollY : damp(scrolled, scrollY, 14, dt);
-    if (Math.abs(scrolled - scrollY) > innerHeight * 2) scrolled = scrollY; // jumped to another part of the page
+  function travel() {
+    scrolled = scrollY; // exactly, or a section would jump when it lands (script.js smooths the mouse wheel)
     hauls.forEach((haul) => { haul.at = progress(haul, scrolled); });
     onRoad = ease(clamp01(hauls[0].at / 0.4));
     atEnd = Number(scrolled > hauls[hauls.length - 1].to);
@@ -452,7 +453,7 @@ function startYard({ canvas, button, links }) {
     items.forEach(({ el, spot, near = 0, face: [a, b, c] = [[0, 0], [0, 0], [0, 0]] }) => {
       const across = [(b[0] - a[0]) / spot.w, (b[1] - a[1]) / spot.w], down = [(c[0] - a[0]) / spot.h, (c[1] - a[1]) / spot.h];
       wear(el, {
-        opacity: ease(clamp01((near - 0.06) / 0.3)),
+        opacity: Math.max(0.01, ease(clamp01((near - 0.06) / 0.3))), // never quite 0, so the browser has it drawn before it shows
         transform: `matrix(${[...across, ...down, a[0] - spot.x, a[1] - spot.y - shift].map((v) => v.toFixed(5)).join()})`,
         transformOrigin: '0 0', transition: 'none', willChange: 'transform',
         clipPath: alone ? `inset(0 0 calc(100% - ${spot.h}px) 0)` : '',
@@ -471,7 +472,7 @@ function startYard({ canvas, button, links }) {
 
   function update(dt) {
     clock += dt;
-    travel(dt);
+    travel();
     if (probe && !pressed) {
       const n = pick();
       if (n !== next) { next = n; waited = 0; }
