@@ -220,3 +220,17 @@ function loadReplay() {
 addEventListener('load', () => {
   if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'instant' });
 });
+
+/* ---------- Apps load before they are needed ---------- */
+
+// A menu link opens its project at once, so its app should already be there. This site's own apps load in quiet
+// moments. LogiQuery wakes a server, so it waits until someone points at its link or scrolls near it.
+(() => {
+  const ready = (frame) => { if (frame) frame.loading = 'eager'; };
+  const frameOf = (link) => document.querySelector(link.hash)?.nextElementSibling?.querySelector('iframe');
+  document.querySelectorAll('.road a').forEach((link) => ['pointerenter', 'focus'].forEach((type) => link.addEventListener(type, () => ready(frameOf(link)), { once: true })));
+  const quiet = window.requestIdleCallback || ((run) => setTimeout(run, 300));
+  addEventListener('load', () => ['routing-app', 'bandwave-app', 'presenter-app'].forEach((id, i) => {
+    setTimeout(() => quiet(() => ready(byId(id).querySelector('iframe')), { timeout: 3000 }), 3200 + i * 900);
+  }));
+})();

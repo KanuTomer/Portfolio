@@ -2,7 +2,7 @@
   --ink: #1A1433;
   --yellow: #FFC928;
   --magenta: #E4007C;
-  --bar: 56px;
+  --bar: 68px;
   --edge: clamp(1rem, 4.5vw, 4.5rem);
   --ribs: repeating-linear-gradient(90deg, rgb(26 20 51 / .22) 0 9px, transparent 9px 26px);
 }
@@ -46,22 +46,44 @@ button { cursor: pointer; }
 .links { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.5rem; font-weight: 600; }
 .lede { font-size: clamp(1.15rem, 1.6vw, 1.4rem); line-height: 1.4; }
 
-/* The top bar is a road: the truck drives past each project as you scroll */
+/* The top bar is the truck from the side. Each project is a container on it: the one you are in is lifted off,
+   and those above it on the page have been delivered, so only their outline is left. */
 .road-bar {
   position: sticky; top: 0; z-index: 10;
-  display: flex; align-items: center; gap: clamp(.9rem, 3vw, 2.5rem);
+  display: flex; align-items: center; justify-content: space-between; gap: clamp(1rem, 3vw, 2.5rem);
   height: var(--bar); padding-inline: var(--edge);
   background: var(--ink); color: #fff;
 }
 .road-bar a { text-decoration: none; }
-.site-name { font-weight: 800; font-stretch: 125%; white-space: nowrap; }
-.road { position: relative; flex: 1; display: grid; grid-template-columns: repeat(5, 1fr); height: 100%; }
-.road::after { content: ""; position: absolute; inset: auto 0 7px; height: 2px; background: repeating-linear-gradient(90deg, #fff9 0 12px, transparent 12px 22px); }
-.road a { display: grid; place-items: start center; padding-top: 7px; font-size: .9rem; color: #CFC8E6; }
-.road a:hover, .road a[aria-current] { color: #fff; }
-.road a[aria-current], .bar-contact[aria-current] { font-weight: 600; }
-.bar-contact[aria-current] { color: var(--yellow); }
-.road-truck { position: absolute; left: -22px; bottom: 6px; width: 40px; height: 20px; will-change: transform; pointer-events: none; }
+.road-bar :focus-visible { outline-color: var(--yellow); box-shadow: 0 0 0 2px var(--ink); }
+.site-name { font-size: 1.15rem; font-weight: 800; font-stretch: 125%; letter-spacing: -.02em; white-space: nowrap; }
+.road { position: relative; flex: 0 1 44rem; display: flex; align-items: flex-end; height: 100%; padding-bottom: 13px; }
+/* The flatbed */
+.road::before { content: ""; position: absolute; inset: auto 0 9px; height: 5px; border-radius: 1px; background: #fff; }
+.load-bed { position: relative; flex: 1; display: flex; gap: 3px; min-width: 0; padding: 0 5px 1px 3px; }
+.load-bed a {
+  position: relative; flex: 1 1 auto; display: grid; place-items: center; height: 34px; padding: 0 .7rem;
+  border: 2px solid var(--c); border-radius: 2px;
+  background: linear-gradient(90deg, rgb(26 20 51 / .85) 4px, transparent 4px calc(100% - 4px), rgb(26 20 51 / .85) 0) top / 100% 4px no-repeat, repeating-linear-gradient(90deg, rgb(26 20 51 / .13) 0 3px, transparent 3px 9px) var(--c);
+  color: var(--t, #fff); font-size: .92rem; font-weight: 650; line-height: 1; white-space: nowrap;
+  transition: transform .35s cubic-bezier(.2, .9, .25, 1.15), background-color .3s, color .3s;
+}
+/* Fills the gap under a lifted container, so the pointer never falls out. */
+.load-bed a::after { content: ""; position: absolute; inset: 100% -2px auto; height: 10px; }
+.load-bed .delivered { background: none; border-color: color-mix(in srgb, var(--c) 75%, #fff); border-style: dashed; color: #fff; }
+.load-bed [aria-current] { transform: translateY(-7px); box-shadow: 0 9px 0 -4px rgb(255 255 255 / .28); }
+@media (hover: hover) {
+  .load-bed a:hover { transform: translateY(-4px); }
+  .load-bed [aria-current]:hover { transform: translateY(-7px); }
+  .load-bed .delivered:hover { background-color: var(--c); color: var(--t, #fff); }
+}
+.cab { flex: none; width: 46px; height: 46px; margin: 0 0 -4px -1px; }
+.axle { position: absolute; bottom: 1px; height: 14px; }
+.axle.back { left: 10px; width: 32px; }
+.axle.front { right: 7px; width: 16px; }
+.wheel { transform: rotate(var(--roll, 0deg)); }
+.bar-contact { padding: .5rem 1rem; border-radius: 4px; background: var(--yellow); color: var(--ink); font-weight: 650; line-height: 1.2; white-space: nowrap; transition: background-color .15s; }
+.bar-contact:hover, .bar-contact[aria-current] { background: #fff; }
 
 /* Hero */
 .hero { position: relative; display: flex; flex-direction: column; justify-content: space-between; min-height: min(calc(100svh - var(--bar)), max(880px, 50vw)); padding: clamp(1.5rem, 4vw, 3.5rem) var(--edge) 1.75rem; pointer-events: none; }
@@ -69,12 +91,16 @@ button { cursor: pointer; }
 #yard { position: fixed; inset: var(--bar) 0 0; width: 100%; height: calc(100% - var(--bar)); touch-action: pan-y; cursor: grab; }
 main > section, footer { position: relative; z-index: 1; }
 /* Between projects, the next section arrives on the side of its container (truck.js). It stays pinned under the
-   top bar for --pin of scrolling while the container flies in, then scrolls like any other. */
-.stop { --pin: 62svh; position: relative; z-index: 1; pointer-events: none; }
-.stop::after { content: ""; display: block; height: var(--pin); }
+   top bar for --fly of scrolling while the container flies in, and for --hold more once it fills the screen, so a
+   turn of the wheel too many doesn't push it off. Then it scrolls like any other. */
+.stop { --fly: 50svh; --hold: 24svh; position: relative; z-index: 1; pointer-events: none; }
+.stop::after { content: ""; display: block; height: calc(var(--fly) + var(--hold)); }
 .stop > section { position: sticky; top: var(--bar); pointer-events: auto; box-shadow: 0 10px 0 var(--ink); }
-.anchor { position: absolute; top: var(--pin); }
-.no-3d .stop { --pin: 0px; }
+.stop > .more { box-shadow: none; }
+.curtain { position: fixed; inset: var(--bar) 0 0; z-index: 5; background: var(--yellow); opacity: 0; pointer-events: none; }
+.anchor, .contact { outline: none; }
+.anchor { position: absolute; top: calc(var(--fly) + var(--hold) / 3); }
+.no-3d .stop { --fly: 0px; --hold: 0px; }
 #yard.on-box { cursor: pointer; }
 #yard.dragging { cursor: grabbing; }
 .hero-copy { position: relative; pointer-events: none; }
@@ -297,18 +323,29 @@ td { padding-left: .75rem; white-space: nowrap; }
 @media (max-width: 760px) {
   .hero { min-height: 0; }
   .yard-space { order: 2; height: clamp(340px, 62vw, 470px); }
-  .stop { --pin: 55svh; }
+  .stop { --hold: 16svh; }
   .hero-copy { order: 1; }
   .hero-foot { order: 3; margin-top: .5rem; }
-  :root { --bar: 88px; }
-  .road-bar { flex-wrap: wrap; justify-content: space-between; align-content: start; gap: 0; }
-  .site-name, .bar-contact { line-height: 42px; }
-  .road { order: 3; flex: 0 0 100%; height: 46px; grid-template-columns: repeat(5, auto); justify-content: space-between; }
-  .road a { min-width: 44px; padding-top: 4px; font-size: clamp(.78rem, 3.7vw, .9rem); }
+  :root { --bar: 104px; }
+  .road-bar { flex-wrap: wrap; align-content: start; gap: 0; }
+  .site-name { line-height: 46px; }
+  .bar-contact { margin-top: 6px; padding: .45rem .85rem; font-size: .95rem; }
+  .road { order: 3; flex: 0 0 100%; height: 56px; }
+  .load-bed { gap: 2px; padding-right: 3px; }
+  .load-bed a { height: 32px; padding: 0 2px; font-size: clamp(.64rem, 3.15vw, .9rem); font-stretch: 88%; }
+  .cab { width: 38px; height: 38px; }
+  .axle.front { right: 4px; }
+  .contact { padding-bottom: 66vw; } /* room for the parked truck */
 }
 
 @media (max-width: 600px) {
   .crate { grid-column: 1 / -1; }
+}
+
+@media (max-width: 350px) {
+  .load-bed a { font-size: .58rem; }
+  .cab { width: 28px; height: 28px; }
+  .axle.front { right: 0; }
 }
 
 /* Phones, upright or sideways (demos.js uses the same rule) */
@@ -330,7 +367,7 @@ td { padding-left: .75rem; white-space: nowrap; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .stop { --pin: 0px !important; }
+  .stop { --fly: 0px !important; --hold: 0px !important; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }

@@ -1,47 +1,29 @@
-/* ---------- The road in the top bar: a truck that tracks your place on the page ---------- */
+/* ---------- The truck in the top bar shows where you are ---------- */
 
 (function () {
   const road = document.getElementById('road');
-  const truck = document.getElementById('road-truck');
-  const links = [...road.querySelectorAll('a')];
   const contact = document.querySelector('.bar-contact'), footer = document.querySelector(contact.hash);
-  const sections = links.map((link) => document.querySelector(link.hash));
-  let marks = [], footerAt = Infinity;
-  let queued = false;
+  const links = [...road.querySelectorAll('a')], sections = links.map((link) => document.querySelector(link.hash));
+  let from = [], footerAt = Infinity, queued = false;
 
-  // Pair each scroll position with a spot on the road. Measured only when the layout changes.
+  // Where each project starts. Measured only when the layout changes.
   function measure() {
-    const left = road.getBoundingClientRect().left;
-    marks = [{ y: innerHeight * 0.4, x: 20 }]; // 20 = half the truck, so it stays on the road
-    links.forEach((link, i) => {
-      const box = link.getBoundingClientRect();
-      marks.push({ y: sections[i].getBoundingClientRect().top + scrollY, x: box.left - left + box.width / 2 });
-    });
-    const end = document.documentElement.scrollHeight - innerHeight * 0.6;
+    from = sections.map((section) => section.getBoundingClientRect().top + scrollY);
     // The page may end before the footer gets as high as the other sections do.
-    footerAt = Math.min(footer.getBoundingClientRect().top + scrollY, end - 4);
-    marks.push({ y: Math.max(end, marks[marks.length - 1].y + 1), x: road.clientWidth - 20 });
-    move();
+    footerAt = Math.min(footer.getBoundingClientRect().top + scrollY, document.documentElement.scrollHeight - innerHeight * 0.6 - 4);
+    show();
   }
-
-  function move() {
+  function show() {
     queued = false;
-    if (!marks.length) return; // scrolled before the first measurement, which calls this again
-    const y = scrollY + innerHeight * 0.4;
-    let i = 1;
-    while (i < marks.length - 1 && marks[i].y < y) i += 1;
-    const a = marks[i - 1], b = marks[i];
-    const t = Math.min(1, Math.max(0, (y - a.y) / (b.y - a.y)));
-    truck.style.transform = `translateX(${(a.x + (b.x - a.x) * t).toFixed(1)}px)`;
-    const spots = [...links.map((link, n) => [link, marks[n + 1].y]), [contact, footerAt]];
-    spots.forEach(([link, from], n) => {
-      if (from <= y && (n === spots.length - 1 || spots[n + 1][1] > y)) link.setAttribute('aria-current', 'true');
-      else link.removeAttribute('aria-current');
+    const y = scrollY + innerHeight * 0.4, current = y >= footerAt ? links.length : from.findLastIndex((top) => top <= y);
+    [...links, contact].forEach((link, i) => {
+      if (i === current) link.setAttribute('aria-current', 'true'); else link.removeAttribute('aria-current');
+      link.classList.toggle('delivered', i < current);
     });
+    road.style.setProperty('--roll', `${Math.round(scrollY / 3) % 360}deg`);
   }
-
   addEventListener('scroll', () => {
-    if (!queued) { queued = true; requestAnimationFrame(move); }
+    if (!queued) { queued = true; requestAnimationFrame(show); }
   }, { passive: true });
   addEventListener('resize', measure);
   new ResizeObserver(measure).observe(document.body);
@@ -97,44 +79,74 @@ document.querySelectorAll('details').forEach((box) => {
   });
 });
 
-/* ---------- A mouse wheel glides ---------- */
+/* ---------- Scrolling: a wheel glides, and the page comes to rest on whole projects ---------- */
 
-// Trackpads and touch already scroll smoothly, but a notched wheel moves the page in steps, and the containers fly
-// with the page. This turns the steps into one movement. Everything else keeps the browser's own scrolling.
+// Trackpads and touch scroll smoothly by themselves, but a notched wheel moves the page in steps, and the containers
+// fly with the page. This turns the steps into one movement. And when any kind of scrolling stops partway through a
+// delivery, the page goes on to the arriving project by itself, or back if it was going up (restingPlace in truck.js).
 (function () {
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  let goal = 0, at = 0, last = 0, moving = 0;
+  const WHEEL = 13, DELIVERY = 5.5; // how quickly each kind of movement closes in on its goal
+  let goal = 0, at = 0, speed = 0, pull = WHEEL, last = 0, moving = 0;
+  let down = true, seen = scrollY, touching = false, waiting = 0;
 
-  const stop = () => { cancelAnimationFrame(moving); moving = 0; };
+  function stop() { cancelAnimationFrame(moving); moving = 0; speed = 0; settleSoon(400); }
+  // A spring without bounce. It carries its speed over when the goal changes, so the movements blend.
   function glide(now) {
     if (Math.abs(scrollY - at) > 3) { stop(); return; } // something else scrolled the page: let it
-    const seconds = Math.min(0.05, (now - last) / 1000 || 1 / 60);
+    const seconds = Math.min(0.05, last ? (now - last) / 1000 : 1 / 60), off = at - goal, push = speed + pull * off, fade = Math.exp(-pull * seconds);
     last = now;
-    at += (goal - at) * (1 - Math.exp(-seconds * 9));
-    if (Math.abs(goal - at) < 0.5) at = goal;
+    at = goal + (off + push * seconds) * fade;
+    speed = (speed - pull * push * seconds) * fade;
+    const there = Math.abs(at - goal) < 0.6 && Math.abs(speed) < 12;
+    if (there) at = goal;
     scrollTo({ top: at, behavior: 'instant' });
-    at = Math.abs(scrollY - at) < 1.5 ? at : scrollY; // the browser may round it
-    moving = at === goal ? 0 : requestAnimationFrame(glide);
+    if (Math.abs(scrollY - at) >= 1.5) at = scrollY; // the end of the page
+    if (there) { moving = 0; speed = 0; settleSoon(60); } else moving = requestAnimationFrame(glide);
   }
+  function go(to, how) {
+    if (!moving) { at = scrollY; speed = 0; last = 0; }
+    goal = Math.max(0, Math.min(document.documentElement.scrollHeight - innerHeight, to));
+    pull = how;
+    moving ||= requestAnimationFrame(glide);
+  }
+  function settle() {
+    if (touching || calm.matches || document.hidden || (moving && pull === DELIVERY)) return;
+    const place = window.restingPlace?.(moving ? goal : scrollY, down);
+    if (place !== null && place !== undefined) go(place, DELIVERY);
+  }
+  function settleSoon(ms) { clearTimeout(waiting); waiting = setTimeout(settle, ms); }
+
   // Is the pointer over something that can still scroll this way by itself?
-  function scrollsInside(target, down) {
+  function scrollsInside(target, toEnd) {
     for (let el = target; el && el.nodeType === 1 && el !== document.documentElement; el = el.parentElement) {
       const room = el.scrollHeight - el.clientHeight;
-      if (room < 2 || (down ? el.scrollTop > room - 2 : el.scrollTop < 1)) continue;
+      if (room < 2 || (toEnd ? el.scrollTop > room - 2 : el.scrollTop < 1)) continue;
       const root = el === el.ownerDocument.documentElement, { overflowY } = el.ownerDocument.defaultView.getComputedStyle(el);
       if (/auto|scroll/.test(overflowY) || (root && overflowY !== 'hidden')) return true;
     }
     return false;
   }
   function onWheel(event) {
+    if (!event.deltaY || event.ctrlKey || event.shiftKey || event.defaultPrevented || calm.matches) return;
+    const toEnd = event.deltaY > 0;
+    if (scrollsInside(event.target, toEnd)) return;
     const notched = event.deltaMode === 1 || (event.wheelDeltaY && Math.abs(event.wheelDeltaY) % 120 === 0);
-    if (!notched || !event.deltaY || event.ctrlKey || event.shiftKey || event.defaultPrevented || calm.matches) { if (event.deltaY) stop(); return; }
-    if (scrollsInside(event.target, event.deltaY > 0)) return;
+    if (moving && pull === DELIVERY) {
+      // On its way already. Turning back turns it around; more of the same is not needed.
+      event.preventDefault();
+      if (toEnd !== down) {
+        down = toEnd;
+        const place = window.restingPlace?.(at, down);
+        if (place !== null && place !== undefined) go(place, DELIVERY);
+      }
+      return;
+    }
+    if (!notched) { if (moving) stop(); return; }
     event.preventDefault();
-    if (!moving) { goal = at = scrollY; last = 0; }
-    const step = event.deltaMode === 1 ? event.deltaY * 33 : event.deltaY;
-    goal = Math.max(0, Math.min(document.documentElement.scrollHeight - innerHeight, goal + step));
-    moving ||= requestAnimationFrame(glide);
+    down = toEnd;
+    go((moving ? goal : scrollY) + (event.deltaMode === 1 ? event.deltaY * 33 : event.deltaY), WHEEL);
+    settleSoon(130);
   }
   addEventListener('wheel', onWheel, { passive: false });
   // The apps from this site pass their wheel on. LogiQuery is another site, so the browser handles it there.
@@ -143,5 +155,14 @@ document.querySelectorAll('details').forEach((box) => {
     frame.addEventListener('load', listen);
     listen();
   });
-  ['keydown', 'pointerdown', 'click', 'hashchange'].forEach((type) => addEventListener(type, stop, { capture: true, passive: true }));
+  // Every other way of scrolling: wait until it has stopped.
+  addEventListener('scroll', () => {
+    if (moving) { seen = scrollY; return; }
+    if (scrollY !== seen) down = scrollY > seen;
+    seen = scrollY;
+    settleSoon(170);
+  }, { passive: true });
+  addEventListener('touchstart', () => { touching = true; stop(); }, { passive: true });
+  ['touchend', 'touchcancel'].forEach((type) => addEventListener(type, (event) => { touching = event.touches.length > 0; settleSoon(170); }, { passive: true }));
+  ['keydown', 'pointerdown', 'click', 'hashchange'].forEach((type) => addEventListener(type, () => { if (moving) stop(); }, { capture: true, passive: true }));
 })();

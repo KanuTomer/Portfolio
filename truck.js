@@ -256,7 +256,7 @@ function startYard({ canvas, button, links }) {
     const section = el.querySelector('section'), boxes = el.dataset.boxes.split(',').map(Number), alone = boxes.length === 1;
     const items = boxes.map((n) => ({ n, el: alone ? section : section.querySelector(CONTAINERS[n].href) }));
     const others = alone ? [] : [section.querySelector('h2'), ...section.querySelectorAll('.crate')].filter((x) => !items.some((item) => item.el === x));
-    return { el, section, boxes, alone, items, others, top: 0, from: 0, pinned: 0, to: 0, at: 0, dressed: '' };
+    return { el, section, anchor: el.querySelector('.anchor'), boxes, alone, items, others, top: 0, from: 0, pinned: 0, to: 0, at: 0, dressed: '', play: null }; // play: when a link started to open it (0 just before), or null
   });
   const end = { el: document.querySelector('.contact'), top: 0 };
   let drawn = 0, onRoad = 0, atEnd = 0; // 0 to 1: how far the camera has moved to those views
@@ -276,7 +276,9 @@ function startYard({ canvas, button, links }) {
     views.end = view(stacked ? 0.8 : 0.4, stacked ? 9 : 8.6, stacked ? 0.5 : 0.76, 0.78, 0, height);
     hauls.forEach((haul) => {
       const box = measure(haul.el), pinned = box.top - bar; // the scroll position where the section reaches the top bar
-      Object.assign(haul, { top: box.top, pinned, from: pinned - height * 0.5, to: pinned + box.height - haul.section.offsetHeight - 2 });
+      const pin = box.height - haul.section.offsetHeight; // to: where it fills the screen. free: where it starts to scroll. land: in between
+      const land = pinned + haul.anchor.offsetTop, free = pinned + pin;
+      Object.assign(haul, { top: box.top, pinned, from: pinned - height * 0.5, to: land - (free - land) / 2 - 1, land, free });
       haul.items.forEach((item) => {
         item.spot = haul.alone ? { x: 0, y: 0, w: width, h: height } : { x: item.el.offsetLeft, y: item.el.offsetTop, w: item.el.offsetWidth, h: item.el.offsetHeight };
       });
@@ -342,14 +344,43 @@ function startYard({ canvas, button, links }) {
     visit(CONTAINERS[n].href);
   });
   canvas.addEventListener('pointercancel', release);
-  // Goes to a project. A card sits inside a pinned section, so the place to go is after its container has landed.
-  function visit(href, behavior = still ? 'instant' : 'smooth') {
-    const to = document.querySelector(href), haul = hauls.find(({ section }) => section.contains(to));
-    if (haul) scrollTo({ top: haul.to + 1 + Math.max(0, to.offsetTop - 20), behavior }); else to.scrollIntoView({ behavior });
+  // Opens a project straight away: the page jumps there, and only that project's container flies in.
+  const curtain = document.createElement('div'); // the yard's yellow, over the page for a moment
+  curtain.className = 'curtain';
+  canvas.after(curtain);
+  function visit(href) {
+    const to = document.querySelector(href), haul = hauls.find(({ anchor, section }) => anchor === to || section.contains(to));
+    const jump = (top) => {
+      scrollTo({ top, behavior: 'instant' });
+      if (!still) curtain.animate({ opacity: [1, 0] }, { duration: 280, easing: 'ease-out' });
+      hauls.forEach((other) => { other.play = null; });
+      wake();
+    };
+    if (!haul) jump(to === end.el ? document.documentElement.scrollHeight : 0);
+    else if (to !== haul.anchor && to.offsetTop + to.offsetHeight > height) jump(haul.free + to.offsetTop - 20); // a card further down
+    else if (still) jump(haul.land);
+    else if (scrollY > haul.to && scrollY < haul.top + haul.el.offsetHeight - innerHeight * 0.6) scrollTo({ top: haul.land, behavior: 'smooth' }); // already here
+    else { jump(haul.land); haul.play = 0; }
+    // The keyboard carries on from here too.
+    const place = haul && to === haul.anchor ? haul.anchor : to;
+    if (!place.matches('a, button')) place.tabIndex = -1;
+    place.focus({ preventScroll: true, focusVisible: false });
   }
+  // Pointing at a project in the top bar lifts its container on the big truck too.
+  CONTAINERS.forEach(({ href }, n) => {
+    const link = document.querySelector(`.road a[href="${href}"]`);
+    link?.addEventListener('pointerenter', () => setHot(n));
+    link?.addEventListener('pointerleave', () => setHot(-1));
+  });
+  document.querySelectorAll('.road-bar a[href^="#"], .skip').forEach((link) => link.addEventListener('click', (event) => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey) return; // opening another tab
+    event.preventDefault();
+    if (location.hash !== link.hash) history.pushState(null, '', link.hash);
+    visit(link.hash);
+  }));
   hauls.forEach((haul) => haul.section.addEventListener('focusin', () => {
     // Reached with the keyboard: go to where it has landed, after the browser's own scrolling.
-    if (haul.at < 1) setTimeout(() => scrollTo({ top: haul.to + 1, behavior: 'instant' }), 60);
+    if (haul.at < 1) setTimeout(() => scrollTo({ top: haul.land, behavior: 'instant' }), 60);
   }));
   // The same containers for the keyboard: focusing a link lifts its container.
   CONTAINERS.forEach((box, n) => {
@@ -383,19 +414,31 @@ function startYard({ canvas, button, links }) {
   let scrolled = scrollY, travelled = 0;
   function travel() {
     scrolled = scrollY; // exactly, or a section would jump when it lands (script.js smooths the mouse wheel)
-    hauls.forEach((haul) => { haul.at = progress(haul, scrolled); });
-    onRoad = ease(clamp01(hauls[0].at / 0.4));
-    atEnd = Number(scrolled > hauls[hauls.length - 1].to);
+    hauls.forEach((haul) => {
+      haul.at = progress(haul, scrolled);
+      if (haul.play === null) return;
+      haul.play ||= performance.now(); // from its first frame, and by the clock, so a slow device isn't late
+      const played = (performance.now() - haul.play) / 1250;
+      if (played >= 1) haul.play = null; else haul.at = Math.min(haul.at, played);
+    });
+    onRoad = ease(clamp01(progress(hauls[0], scrolled) / 0.4));
+    atEnd = Number(hauls[hauls.length - 1].at >= 1);
     aim();
-    // As a section leaves, the truck drives in from the side.
-    const arriving = [...hauls.slice(1), end].reverse().find(({ top }) => scrolled > top - innerHeight);
-    const x = arriving && !still ? -7 * (1 - ease(clamp01((scrolled - arriving.top + innerHeight) / (height * 0.6)))) : 0;
-    travelled += Math.max(-1, Math.min(1, x - whole.position.x));
-    whole.position.x = x;
   }
   const progress = ({ from, to, pinned }, y) => (still ? Number(y >= pinned - 1) : clamp01((y - from) / (to - from)));
+  // The page never stops partway through a delivery (script.js). From such a place, this is where to go on to:
+  // the project that is arriving, or back to the one that was leaving.
+  window.restingPlace = (y, down) => {
+    if (still) return null;
+    const last = document.documentElement.scrollHeight - innerHeight;
+    const ways = [...hauls, { top: end.top, to: Math.min(last, end.top - (innerHeight - height)), land: Math.min(last, end.top - (innerHeight - height)), free: last }];
+    const n = ways.findIndex(({ top, to }) => y > top - innerHeight && y < to);
+    if (n < 0) return null;
+    const before = Math.max(n ? ways[n - 1].land : 0, ways[n].top - innerHeight);
+    return Math.abs(y - before) < 4 ? null : down ? ways[n].land : before;
+  };
   // Is any of the yard to be seen at this scroll position?
-  const exposed = (y) => y < hauls[0].to || y > end.top - innerHeight || hauls.some(({ top, to }) => y > top - innerHeight && y < to);
+  const exposed = (y) => hauls.some(({ play }) => play !== null) || y < hauls[0].to || y > end.top - innerHeight || hauls.some(({ top, to }) => y > top - innerHeight && y < to);
   const flightOf = (n) => {
     const haul = hauls.find(({ boxes: own }) => own.includes(n)), order = haul.boxes.indexOf(n);
     return { haul, order, at: clamp01((haul.at - order * 0.05) / (1 - (haul.boxes.length - 1) * 0.05)) };
@@ -437,7 +480,7 @@ function startYard({ canvas, button, links }) {
 
   // Lays a section, or the last four cards, on the sides of their containers.
   function dress(haul) {
-    const { section, items, others, alone, at, pinned, to } = haul;
+    const { section, items, others, alone, at, pinned, free } = haul;
     const state = at >= 1 ? 'there' : at <= 0 ? 'away' : 'flying';
     if (state === haul.dressed && state !== 'flying') return;
     haul.dressed = state;
@@ -449,7 +492,7 @@ function startYard({ canvas, button, links }) {
       return;
     }
     // The section is still while it is pinned. Around that, it moves with the page and this makes up for it.
-    const shift = scrollY < pinned ? pinned - scrollY : Math.min(0, to - scrollY);
+    const shift = scrollY < pinned ? pinned - scrollY : Math.min(0, free - scrollY);
     items.forEach(({ el, spot, near = 0, face: [a, b, c] = [[0, 0], [0, 0], [0, 0]] }) => {
       const across = [(b[0] - a[0]) / spot.w, (b[1] - a[1]) / spot.w], down = [(c[0] - a[0]) / spot.h, (c[1] - a[1]) / spot.h];
       wear(el, {
@@ -468,7 +511,7 @@ function startYard({ canvas, button, links }) {
   }
 
   const spring = { y: 0, v: 0 };
-  let yaw = -0.05, speed = 0;
+  let yaw = -0.05, speed = 0, returning = false;
 
   function update(dt) {
     clock += dt;
@@ -482,7 +525,9 @@ function startYard({ canvas, button, links }) {
     waited += dt;
     if (next !== hot && waited > 0.07) setHot(next);
 
-    yaw = damp(yaw, dragged + lean + (still ? 0 : Math.sin(clock * 0.45) * 0.07), 5, dt);
+    const facing = dragged + lean + (still ? 0 : Math.sin(clock * 0.45) * 0.07);
+    yaw = returning ? facing : damp(yaw, facing, 5, dt); // out of sight it doesn't turn, so it catches up at once
+    returning = false;
     whole.rotation.y = yaw;
 
     let allIn = true;
@@ -590,12 +635,13 @@ function startYard({ canvas, button, links }) {
     if (running || document.hidden) return;
     if (!exposed(scrollY) && hauls.every((haul) => haul.at === progress(haul, scrollY))) return;
     running = true;
+    returning = clock > 3;
     requestAnimationFrame((now) => { last = now; requestAnimationFrame(frame); });
   }
   addEventListener('scroll', wake, { passive: true });
   addEventListener('resize', wake);
   document.addEventListener('visibilitychange', wake);
-  if (hauls.some(({ items, alone }) => !alone && items.some(({ el }) => `#${el.id}` === location.hash))) visit(location.hash, 'instant');
+  if (hauls.some(({ items, alone }) => !alone && items.some(({ el }) => `#${el.id}` === location.hash))) visit(location.hash);
   wake();
 }
 
