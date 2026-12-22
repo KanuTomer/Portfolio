@@ -90,17 +90,19 @@ button { cursor: pointer; }
 /* One 3D yard behind the whole page. The hero, the hauls and the last section are windows onto it. */
 #yard { position: fixed; inset: var(--bar) 0 0; width: 100%; height: calc(100% - var(--bar)); touch-action: pan-y; cursor: grab; }
 main > section, footer { position: relative; z-index: 1; }
-/* Between projects, the next section arrives on the side of its container (truck.js). It stays pinned under the
-   top bar for --fly of scrolling while the container flies in, and for --hold more once it fills the screen, so a
-   turn of the wheel too many doesn't push it off. Then it scrolls like any other. */
-.stop { --fly: 50svh; --hold: 24svh; position: relative; z-index: 1; pointer-events: none; }
-.stop::after { content: ""; display: block; height: calc(var(--fly) + var(--hold)); }
+/* Each project is pinned under the top bar, behind the one before it, for --cover: the time that one takes to scroll
+   away. Its container flies in meanwhile (truck.js). It then stays for --hold, just over one turn of the wheel, so
+   there is always a stop where it fills the screen. After that it scrolls like any page. */
+.stop { --cover: calc(100svh - var(--bar)); --hold: 130px; position: relative; z-index: 1; margin-top: calc(-1 * var(--cover)); pointer-events: none; }
+.stop::after { content: ""; display: block; height: calc(var(--cover) + var(--hold)); }
 .stop > section { position: sticky; top: var(--bar); pointer-events: auto; box-shadow: 0 10px 0 var(--ink); }
+main > .hero { z-index: 7; }
+:root:not(.yard-open, .no-3d) .hero + .stop > section { opacity: 0; } /* it would show behind the headline */
 .stop > .more { box-shadow: none; }
-.curtain { position: fixed; inset: var(--bar) 0 0; z-index: 5; background: var(--yellow); opacity: 0; pointer-events: none; }
+.curtain { position: fixed; inset: var(--bar) 0 0; z-index: 8; background: var(--yellow); opacity: 0; pointer-events: none; }
 .anchor, .contact { outline: none; }
-.anchor { position: absolute; top: calc(var(--fly) + var(--hold) / 3); }
-.no-3d .stop { --fly: 0px; --hold: 0px; }
+.anchor { position: absolute; top: calc(var(--cover) + var(--hold) / 3); }
+.no-3d .stop { --cover: 0px; --hold: 0px; }
 #yard.on-box { cursor: pointer; }
 #yard.dragging { cursor: grabbing; }
 .hero-copy { position: relative; pointer-events: none; }
@@ -323,7 +325,7 @@ td { padding-left: .75rem; white-space: nowrap; }
 @media (max-width: 760px) {
   .hero { min-height: 0; }
   .yard-space { order: 2; height: clamp(340px, 62vw, 470px); }
-  .stop { --hold: 16svh; }
+  .stop { --hold: 90px; }
   .hero-copy { order: 1; }
   .hero-foot { order: 3; margin-top: .5rem; }
   :root { --bar: 104px; }
@@ -367,7 +369,7 @@ td { padding-left: .75rem; white-space: nowrap; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .stop { --fly: 0px !important; --hold: 0px !important; }
+  .stop { --cover: 0px !important; --hold: 0px !important; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
