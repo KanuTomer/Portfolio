@@ -3,8 +3,8 @@
 function routingGame() {
   const app = document.getElementById('game-app');
   const find = (name) => app.querySelector(`[data-part="${name}"]`);
-  const status = find('status'), score = find('score'), tabs = find('tabs'), svg = find('map'), info = find('load');
-  const buttons = Object.fromEntries(['undo', 'home', 'solve', 'new'].map((name) => [name, find(name)]));
+  const status = find('status'), score = find('score'), tabs = find('tabs'), svg = find('map'), info = find('load'), guide = find('guide');
+  const buttons = Object.fromEntries(['undo', 'home', 'solve', 'new', 'help', 'begin', 'watch'].map((name) => [name, find(name)]));
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const COLOURS = ['#E4007C', '#0A4DFF', '#00805A', '#5B21D6', '#FF4B1F', '#4CC9FF', '#FF9CCB', '#1A1433', '#B8F03C', '#FFFFFF'];
   const NETWORK = app.dataset.network;
@@ -12,7 +12,7 @@ function routingGame() {
   const km = (units) => `${Math.round(units / 10).toLocaleString('en')} km`; // the map is 100 km across
   const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-  let problem, plan, history, view, answer, mine, chosen, picked = false, solving = 0, hovered = 0;
+  let problem, plan, history, view, answer, mine, chosen, picked = false, solving = 0, hovered = 0, note = '', full = false;
 
   /* ---------- The map ---------- */
 
@@ -22,7 +22,7 @@ function routingGame() {
     parent?.append(el);
     return el;
   };
-  const layers = Object.fromEntries(['tries', 'lines', 'preview', 'sites', 'fleet'].map((name) => [name, make('g', { class: name }, svg)]));
+  const layers = Object.fromEntries(['tries', 'lines', 'preview', 'sites', 'fleet', 'tip'].map((name) => [name, make('g', { class: name }, svg)]));
   let dots = [];
 
   function drawSites() {
@@ -32,6 +32,7 @@ function routingGame() {
       if (!c) {
         make('path', { d: 'M-36 34V-10L0 -38L36 -10V34Z' }, g);
         make('path', { d: 'M-18 34V4H18V34', class: 'door' }, g);
+        make('text', { y: 68 }, g).textContent = 'Depot';
         return { g };
       }
       Object.entries({ role: 'button', tabindex: 0 }).forEach(([k, v]) => g.setAttribute(k, v));
@@ -82,16 +83,25 @@ function routingGame() {
   }
   const boxes = (n) => `${n} ${n === 1 ? 'box' : 'boxes'}`;
 
-  // Pointing at a customer says what would happen there.
+  // Pointing at a customer says, right next to it, what would happen there.
   function preview(c) {
     hovered = c;
     layers.preview.replaceChildren();
-    if (view !== 'plan' || !c || !Routing.canVisit(plan, c)) { say(); return; }
+    layers.tip.replaceChildren();
+    if (view !== 'plan' || !c || !plan.left[c].length) return;
+    if (!Routing.canVisit(plan, c)) { tip(c, 'The rest needs a new truck'); return; }
     const from = problem.sites[plan.at], to = problem.sites[c], waiting = plan.left[c].length;
     const fit = plan.count ? Routing.part(plan, c).length : waiting;
     const start = fit ? from : problem.sites[0];
     make('path', { d: `M${start.x} ${start.y}L${to.x} ${to.y}` }, layers.preview);
-    say(fit === waiting ? `All ${boxes(waiting)} fit on this truck.` : fit ? `Only ${fit} of the ${boxes(waiting)} fit. Another truck has to bring the rest.` : 'No room for any of these boxes. A new truck would take them.');
+    tip(c, fit === waiting ? `All ${boxes(waiting)} fit` : fit ? `Only ${fit} of ${waiting} fit` : 'No room. Sends a new truck');
+  }
+  function tip(c, text) {
+    const { x, y } = problem.sites[c], up = y > 130, label = make('text', { dy: '.34em' }, layers.tip);
+    label.textContent = text;
+    const half = label.getComputedTextLength() / 2 + 18, at = Math.max(half, Math.min(1000 - half, x));
+    label.setAttribute('transform', `translate(${at} ${up ? y - 72 : y + 72})`);
+    layers.tip.prepend(make('rect', { x: at - half, y: (up ? y - 72 : y + 72) - 26, width: half * 2, height: 52, rx: 8 }));
   }
 
   /* ---------- Words and buttons ---------- */
@@ -99,36 +109,39 @@ function routingGame() {
   function say(text) {
     if (!text) {
       if (view === 'plan') {
-        text = !plan.trucks.length ? 'Click a customer to send the first truck. The numbers are boxes waiting.'
-          : `${boxes(plan.left.reduce((n, ids) => n + ids.length, 0))} still to deliver. Keep the total distance short.`;
-      } else if (view === 'mine') text = 'This is your plan. Drag a customer, and the network will plan again.';
+        text = !guide.hidden ? 'You against my neural network, on the same map.' : note || 'Click any customer to send out truck 1.';
+      } else if (view === 'mine') text = 'This is your plan. Click a route to see what was in that truck.';
       else text = answer ? verdict() : 'The network is planning on your device…';
     }
     if (status.textContent !== text) status.textContent = text;
   }
   function verdict() {
     const time = `${(answer.ms / 1000).toFixed(answer.ms < 995 ? 2 : 1)} s`;
-    if (!mine) return `Planned on your device in ${time}. Drag any customer and it plans again.`;
+    if (!mine) return `Planned in ${time}, on your device. Each colour is one truck. Drag any customer and it plans again.`;
     const gap = mine.distance / answer.distance - 1;
-    if (Math.abs(gap) < 0.0005) return `A tie. The network took ${time}.`;
-    return gap > 0 ? `The network’s plan is ${(gap / (1 + gap) * 100).toFixed(1)}% shorter than yours, found in ${time}. Drag a customer to try another map.`
-      : `You beat the network by ${(-gap * 100).toFixed(1)}%. It took ${time}.`;
+    if (Math.abs(gap) < 0.0005) return `A tie! The network took ${time}.`;
+    return gap > 0 ? `The network wins: its routes are ${(gap / (1 + gap) * 100).toFixed(1)}% shorter than yours, planned in ${time}.`
+      : `You win! Your routes are ${(-gap * 100).toFixed(1)}% shorter than the network’s. It took ${time}.`;
   }
   function refresh() {
     const planning = view === 'plan', all = routes();
     buttons.undo.hidden = buttons.home.hidden = !planning;
     buttons.undo.disabled = !history.length;
     buttons.home.disabled = !plan.count;
-    buttons.solve.hidden = !planning && (Boolean(mine) || !plan.waiting);
-    buttons.solve.textContent = planning ? 'Let the network plan' : 'Back to my plan';
+    buttons.home.classList.toggle('nudge', planning && full);
+    buttons.solve.hidden = Boolean(solving);
+    buttons.solve.textContent = planning ? 'Let the network plan' : mine ? 'Try this map again' : 'Plan it myself';
+    buttons.help.setAttribute('aria-expanded', !guide.hidden);
     tabs.hidden = planning || !mine || !answer;
     tabs.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.view === view));
     const you = mine || (plan.trucks.length ? { distance: plan.distance, routes: plan.trucks } : null);
-    const cell = (who, result, note) => `<div><dt>${who}</dt><dd>${result ? `<b>${km(result.distance)}</b> ${plural(result.routes.length, 'truck')}` : `<b>–</b> ${note}`}</dd></div>`;
-    score.innerHTML = cell('You', you, 'not started') + cell('Network', answer, solving ? 'planning…' : 'waiting');
+    const served = planning && plan.trucks.length ? `, ${problem.sites.length - 1 - plan.waiting} of ${problem.sites.length - 1} served` : '';
+    const cell = (who, result, note, more = '') => `<div><dt>${who}</dt><dd>${result ? `<b>${km(result.distance)}</b> ${plural(result.routes.length, 'truck')}${more}` : `<b>–</b> ${note}`}</dd></div>`;
+    score.innerHTML = cell('Your total', you, 'not started', served) + cell('Network’s total', answer, solving ? 'planning…' : 'plays after you');
     const route = chosen >= 0 ? all[chosen] : null, ids = route ? route.flatMap((s) => s.boxes) : [];
-    const full = ids.reduce((sum, b) => sum + problem.boxes[b].v, 0) / (Routing.TRUCK[0] * Routing.TRUCK[1] * Routing.TRUCK[2]);
-    info.innerHTML = route ? `<i style="background:${colour(chosen)}"></i>Truck ${chosen + 1}: ${boxes(ids.length)}, ${Math.round(full * 100)}% full` : planning ? 'The truck is empty' : 'Choose a route to see its truck';
+    const load = ids.reduce((sum, b) => sum + problem.boxes[b].v, 0) / (Routing.TRUCK[0] * Routing.TRUCK[1] * Routing.TRUCK[2]);
+    info.innerHTML = route ? `<i style="background:${colour(chosen)}"></i>Truck ${chosen + 1}: ${boxes(ids.length)}, ${Math.round(load * 100)}% full` : planning ? `Truck ${plan.trucks.length + 1} is empty` : 'Click a route to see its truck';
+    find('gauge').style.setProperty('--full', `${Math.round(load * 100)}%`);
     truck.show(ids, route);
     drawLines();
     say();
@@ -140,10 +153,17 @@ function routingGame() {
     if (view !== 'plan') { const i = routes().findIndex((r) => r.some((s) => s.c === c)); if (i >= 0) choose(i); return; }
     if (!Routing.canVisit(plan, c)) return;
     warm();
-    history.push(Routing.copy(plan));
+    const waiting = plan.left[c].length, before = plan.trucks.length;
+    history.push({ plan: Routing.copy(plan), note, full });
     Routing.step(plan, c);
     chosen = plan.trucks.length - 1;
     layers.preview.replaceChildren();
+    layers.tip.replaceChildren();
+    // What just happened, and what to do next.
+    const left = plan.left[c].length, name = `Truck ${plan.trucks.length}`, fresh = before && plan.trucks.length > before;
+    full = plan.waiting > 0 && !problem.sites.some((_, i) => i && Routing.canVisit(plan, i) && Routing.part(plan, i).length);
+    note = left ? `Only ${waiting - left} of ${waiting} boxes fitted. ${full ? `${name} is full, so send a new truck.` : 'A new truck can bring the rest.'}`
+      : `${fresh ? `${name} set off and` : name} took all ${boxes(waiting)}. ${full ? 'It is full now, so send a new truck.' : 'Click the next customer. Nearby ones keep the route short.'}`;
     if (!plan.waiting) {
       mine = { routes: plan.trucks, distance: plan.distance };
       if (hovered) hovered = 0;
@@ -191,7 +211,7 @@ function routingGame() {
     solving = 0;
     problem = Routing.random();
     plan = Routing.start(problem);
-    history = []; answer = mine = null; view = 'plan'; chosen = -1; picked = false;
+    history = []; answer = mine = null; view = 'plan'; chosen = -1; picked = false; note = ''; full = false;
     layers.tries.replaceChildren();
     stopFleet();
     drawSites();
@@ -200,12 +220,30 @@ function routingGame() {
 
   buttons.undo.addEventListener('click', () => {
     if (!history.length) return;
-    plan = history.pop();
+    ({ plan, note, full } = history.pop());
     chosen = plan.count ? plan.trucks.length - 1 : -1;
     refresh();
   });
-  buttons.home.addEventListener('click', () => { history.push(Routing.copy(plan)); Routing.step(plan, 0); chosen = -1; refresh(); });
-  buttons.solve.addEventListener('click', () => { if (view === 'plan') ask(); else { solving = 0; layers.tries.replaceChildren(); show('plan'); } });
+  buttons.home.addEventListener('click', () => {
+    history.push({ plan: Routing.copy(plan), note, full });
+    Routing.step(plan, 0);
+    chosen = -1;
+    full = false;
+    note = `Truck ${plan.trucks.length} drives home. Click the first customer for truck ${plan.trucks.length + 1}.`;
+    refresh();
+  });
+  const explain = (on) => { guide.hidden = !on; refresh(); };
+  buttons.help.addEventListener('click', () => { if (guide.hidden && view !== 'plan') back(); explain(guide.hidden); });
+  buttons.begin.addEventListener('click', () => { explain(false); dots[1].g.focus({ preventScroll: true, focusVisible: false }); preview(0); });
+  buttons.watch.addEventListener('click', () => { guide.hidden = true; ask(); });
+  // From the results back to planning: a finished map starts again, an unfinished plan carries on.
+  function back() {
+    solving = 0;
+    layers.tries.replaceChildren();
+    if (mine) { plan = Routing.start(problem); history = []; answer = mine = null; note = ''; full = false; }
+    show('plan');
+  }
+  buttons.solve.addEventListener('click', () => { if (view === 'plan') { guide.hidden = true; ask(); } else back(); });
   buttons.new.addEventListener('click', newMap);
   tabs.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { if (view !== b.dataset.view) show(b.dataset.view); }));
 
@@ -238,7 +276,7 @@ function routingGame() {
     if (!dragging) return;
     const at = new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM().inverse()), site = problem.sites[dragging];
     if (!dragged && Math.hypot(at.x - site.x, at.y - site.y) < 14) return;
-    if (!dragged && !mine && plan.trucks.length) { plan = Routing.start(problem); history = []; } // the old half-plan belongs to the old map
+    if (!dragged && !mine && plan.trucks.length) { plan = Routing.start(problem); history = []; note = ''; full = false; } // the old half-plan belongs to the old map
     dragged = true;
     moveSite(dragging, at.x, at.y);
   });

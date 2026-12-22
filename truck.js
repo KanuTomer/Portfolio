@@ -1,5 +1,5 @@
 /* The yard: containers pack themselves into a 3D truck, which then delivers them down the page. As you scroll
-   between projects, the next container lifts off and flies in until its side fills the screen.
+   between projects, the next container lifts off and flies in with the project itself on its side.
    Units: 1 = one box-width. x runs along the truck (cab at +x), y is up, z faces the viewer. */
 
 const INK = '#1A1433';
@@ -25,6 +25,7 @@ const CONTAINERS = [
 // Frame-rate independent easing towards a target.
 const damp = (from, to, rate, dt) => to + (from - to) * Math.exp(-rate * dt);
 const smooth = (t) => t * t * t * (t * (t * 6 - 15) + 10);
+const ease = (t) => t * t * (3 - 2 * t);
 const clamp01 = (t) => Math.min(1, Math.max(0, t));
 
 // Containers that fill the screen get a sharper face.
@@ -250,7 +251,13 @@ function startYard({ canvas, button, links }) {
   /* Layout is measured only when it changes, never inside the frame loop. */
   let width = 0, height = 0, rect = null;
   const heroBox = document.getElementById('hero'), space = heroBox.querySelector('.yard-space');
-  const hauls = [...document.querySelectorAll('.haul')].map((el) => ({ el, cover: el.firstElementChild, boxes: el.dataset.boxes.split(',').map(Number), top: 0, height: 0, at: 0 }));
+  // Each stop gets its containers. One alone carries the whole section; several each carry their own card.
+  const hauls = [...document.querySelectorAll('.stop')].map((el) => {
+    const section = el.querySelector('section'), boxes = el.dataset.boxes.split(',').map(Number), alone = boxes.length === 1;
+    const items = boxes.map((n) => ({ n, el: alone ? section : section.querySelector(CONTAINERS[n].href) }));
+    const others = alone ? [] : [section.querySelector('h2'), ...section.querySelectorAll('.crate')].filter((x) => !items.some((item) => item.el === x));
+    return { el, section, boxes, alone, items, others, top: 0, from: 0, pinned: 0, to: 0, at: 0, dressed: '' };
+  });
   const end = { el: document.querySelector('.contact'), top: 0 };
   let drawn = 0, onRoad = 0, atEnd = 0; // 0 to 1: how far the camera has moved to those views
   const views = {}; // how the camera frames the truck: in the hero, on the road and at the end
@@ -267,8 +274,13 @@ function startYard({ canvas, button, links }) {
     views.hero = stacked ? view(0.94, 6.4, 0.5, 0.73, hero.top - bar, hero.height) : view(0.58, 6.2, 0.68, 0.68, hero.top - bar, hero.height);
     views.road = view(stacked ? 0.94 : 0.56, 7.2, 0.48, 0.68, 0, height);
     views.end = view(stacked ? 0.8 : 0.4, stacked ? 9 : 8.6, stacked ? 0.5 : 0.76, 0.78, 0, height);
-    // With reduced motion there are no hauls, so the section itself marks the delivery.
-    hauls.forEach((haul) => Object.assign(haul, haul.el.offsetHeight ? measure(haul.el) : { top: measure(haul.el.nextElementSibling).top - bar, height: 0 }));
+    hauls.forEach((haul) => {
+      const box = measure(haul.el), pinned = box.top - bar; // the scroll position where the section reaches the top bar
+      Object.assign(haul, { top: box.top, pinned, from: pinned - height * 0.5, to: pinned + box.height - haul.section.offsetHeight - 2 });
+      haul.items.forEach((item) => {
+        item.spot = haul.alone ? { x: 0, y: 0, w: width, h: height } : { x: item.el.offsetLeft, y: item.el.offsetTop, w: item.el.offsetWidth, h: item.el.offsetHeight };
+      });
+    });
     end.top = measure(end.el).top;
     if (width !== before[0] || height !== before[1] || renderer.getPixelRatio() !== drawn) { drawn = renderer.getPixelRatio(); renderer.setSize(width, height, false); }
     aim();
@@ -324,10 +336,19 @@ function startYard({ canvas, button, links }) {
     place(event);
     const n = pick();
     if (n < 0) return;
-    location.hash = CONTAINERS[n].href;
-    document.querySelector(CONTAINERS[n].href).scrollIntoView();
+    history.pushState(null, '', CONTAINERS[n].href);
+    visit(CONTAINERS[n].href);
   });
   canvas.addEventListener('pointercancel', release);
+  // Goes to a project. A card sits inside a pinned section, so the place to go is after its container has landed.
+  function visit(href, behavior = still ? 'instant' : 'smooth') {
+    const to = document.querySelector(href), haul = hauls.find(({ section }) => section.contains(to));
+    if (haul) scrollTo({ top: haul.to + 1 + Math.max(0, to.offsetTop - 20), behavior }); else to.scrollIntoView({ behavior });
+  }
+  hauls.forEach((haul) => haul.section.addEventListener('focusin', () => {
+    // Reached with the keyboard: go to where it has landed, after the browser's own scrolling.
+    if (haul.at < 1) setTimeout(() => scrollTo({ top: haul.to + 1, behavior: 'instant' }), 60);
+  }));
   // The same containers for the keyboard: focusing a link lifts its container.
   CONTAINERS.forEach((box, n) => {
     const link = document.createElement('a');
@@ -335,6 +356,7 @@ function startYard({ canvas, button, links }) {
     link.textContent = box.name;
     link.addEventListener('focus', () => setHot(n));
     link.addEventListener('blur', () => setHot(-1));
+    link.addEventListener('click', (event) => { event.preventDefault(); history.pushState(null, '', box.href); visit(box.href); });
     links.append(link);
   });
 
@@ -356,51 +378,96 @@ function startYard({ canvas, button, links }) {
 
   /* ---------- Deliveries, driven by the scroll position ---------- */
 
-  let scrolled = scrollY;
+  let scrolled = scrollY, travelled = 0;
   function travel(dt) {
     scrolled = still ? scrollY : damp(scrolled, scrollY, 14, dt);
     if (Math.abs(scrolled - scrollY) > innerHeight * 2) scrolled = scrollY; // jumped to another part of the page
-    const progress = ({ top, height: long }, y) => (still ? Number(y >= top - 1) : clamp01((y + innerHeight - top) / (long || 1)));
-    hauls.forEach((haul) => {
-      haul.at = progress(haul, scrolled);
-      // The last stretch fades to the section's flat colour, in step with the real scroll position.
-      haul.cover.style.opacity = smooth(clamp01((progress(haul, scrollY) - 0.8) / 0.16)).toFixed(3);
-    });
-    onRoad = smooth(clamp01((hauls[0].at - 0.3) / 0.45));
-    atEnd = Number(scrolled + innerHeight * 0.5 > hauls[hauls.length - 1].top + hauls[hauls.length - 1].height);
+    hauls.forEach((haul) => { haul.at = progress(haul, scrolled); });
+    onRoad = ease(clamp01(hauls[0].at / 0.4));
+    atEnd = Number(scrolled > hauls[hauls.length - 1].to);
     aim();
+    // As a section leaves, the truck drives in from the side.
+    const arriving = [...hauls.slice(1), end].reverse().find(({ top }) => scrolled > top - innerHeight);
+    const x = arriving && !still ? -7 * (1 - ease(clamp01((scrolled - arriving.top + innerHeight) / (height * 0.6)))) : 0;
+    travelled += Math.max(-1, Math.min(1, x - whole.position.x));
+    whole.position.x = x;
   }
+  const progress = ({ from, to, pinned }, y) => (still ? Number(y >= pinned - 1) : clamp01((y - from) / (to - from)));
+  // Is any of the yard to be seen at this scroll position?
+  const exposed = (y) => y < hauls[0].to || y > end.top - innerHeight || hauls.some(({ top, to }) => y > top - innerHeight && y < to);
   const flightOf = (n) => {
     const haul = hauls.find(({ boxes: own }) => own.includes(n)), order = haul.boxes.indexOf(n);
-    return { haul, order, at: clamp01((haul.at - 0.36 - order * 0.05) / 0.54) };
+    return { haul, order, at: clamp01((haul.at - order * 0.05) / (1 - (haul.boxes.length - 1) * 0.05)) };
   };
   const stand = new THREE.Object3D(), goal = new THREE.Vector3(), side = new THREE.Vector3(), above = new THREE.Vector3(), ahead = new THREE.Vector3();
   body.add(stand);
   camera.updateMatrixWorld();
   camera.matrixWorld.extractBasis(side, above, ahead); // ahead points from the scene to the viewer
 
-  // Moves a container from where it stands on the truck to right in front of the viewer.
+  // Moves a container from the truck to the place its section or card has on the page, right in front of the viewer.
   function fly(mesh, { haul, order, at }) {
-    const { size: [w, h, d] } = CONTAINERS[mesh.userData.n], alone = haul.boxes.length === 1;
+    const { size: [w, h, d] } = CONTAINERS[mesh.userData.n], item = haul.items[order], { spot } = item;
     const wide = camera.right - camera.left, tall = camera.top - camera.bottom;
-    const lift = smooth(clamp01(at / 0.4)), near = smooth(clamp01((at - 0.24) / 0.76));
-    // Alone, it grows until its side covers the screen. Together, each takes a quarter of it.
-    const grown = alone ? Math.max(wide / w, tall / h) * 1.15 : Math.min(wide * 0.36 / w, tall * 0.42 / h);
-    const x = alone ? camera.left - wide * 0.02 + w * grown / 2 : (camera.left + camera.right) / 2 + (order % 2 ? 0.24 : -0.24) * wide, y = alone ? camera.top + tall * 0.02 - h * grown / 2 : (camera.top + camera.bottom) / 2 + (order < 2 ? 0.24 : -0.24) * tall; // alone, its name stays in view
+    const lift = ease(clamp01(at / 0.36)), near = ease(clamp01((at - 0.32) / 0.68));
+    const across = spot.w / width * wide / (w - 0.03), down = spot.h / height * tall / (h - 0.02), deep = Math.min(across, down);
     stand.position.copy(mesh.position);
     stand.rotation.copy(mesh.rotation);
     stand.updateWorldMatrix(true, false);
     stand.getWorldPosition(mesh.position);
     stand.getWorldQuaternion(mesh.quaternion);
     mesh.position.y += lift * 1.35;
-    goal.copy(camera.position).addScaledVector(side, x).addScaledVector(above, y).addScaledVector(ahead, -(d * grown / 2 + 1 + order * 3));
+    goal.copy(camera.position)
+      .addScaledVector(side, camera.left + (spot.x + spot.w / 2) / width * wide)
+      .addScaledVector(above, camera.top - (spot.y + spot.h / 2) / height * tall)
+      .addScaledVector(ahead, -(d * deep / 2 + 1 + order * 2.5));
     mesh.position.lerp(goal, near);
     mesh.quaternion.slerp(camera.quaternion, near);
-    mesh.scale.setScalar(mesh.scale.x * (grown / mesh.scale.x) ** near);
+    const s = mesh.scale.x;
+    mesh.scale.set(s * (across / s) ** near, s * (down / s) ** near, s * (deep / s) ** near);
+    item.near = near;
+    mesh.updateMatrixWorld();
+    // Where three corners of its side are on the screen: enough to lay the page's own section on it.
+    const corner = (cx, cy) => {
+      goal.set(cx * (w - 0.03) / 2, cy * (h - 0.02) / 2, (d - 0.03) / 2).applyMatrix4(mesh.matrixWorld).project(camera);
+      return [(goal.x + 1) / 2 * width, (1 - goal.y) / 2 * height];
+    };
+    item.face = [corner(-1, 1), corner(1, 1), corner(-1, -1)];
+  }
+
+  // Lays a section, or the last four cards, on the sides of their containers.
+  function dress(haul) {
+    const { section, items, others, alone, at, pinned, to } = haul;
+    const state = at >= 1 ? 'there' : at <= 0 ? 'away' : 'flying';
+    if (state === haul.dressed && state !== 'flying') return;
+    haul.dressed = state;
+    const wear = (el, style) => Object.assign(el.style, { opacity: '', transform: '', transformOrigin: '', transition: '', clipPath: '', willChange: '', ...style });
+    section.style.pointerEvents = state === 'there' ? '' : 'none';
+    if (state !== 'flying') {
+      const away = state === 'away' ? { opacity: 0 } : {};
+      if (alone) wear(section, away); else { section.style.background = state === 'away' ? 'none' : ''; section.style.boxShadow = state === 'away' ? 'none' : ''; [...items.map(({ el }) => el), ...others].forEach((el) => wear(el, away)); }
+      return;
+    }
+    // The section is still while it is pinned. Around that, it moves with the page and this makes up for it.
+    const shift = scrollY < pinned ? pinned - scrollY : Math.min(0, to - scrollY);
+    items.forEach(({ el, spot, near = 0, face: [a, b, c] = [[0, 0], [0, 0], [0, 0]] }) => {
+      const across = [(b[0] - a[0]) / spot.w, (b[1] - a[1]) / spot.w], down = [(c[0] - a[0]) / spot.h, (c[1] - a[1]) / spot.h];
+      wear(el, {
+        opacity: ease(clamp01((near - 0.06) / 0.3)),
+        transform: `matrix(${[...across, ...down, a[0] - spot.x, a[1] - spot.y - shift].map((v) => v.toFixed(5)).join()})`,
+        transformOrigin: '0 0', transition: 'none', willChange: 'transform',
+        clipPath: alone ? `inset(0 0 calc(100% - ${spot.h}px) 0)` : '',
+      });
+    });
+    if (alone) return;
+    // Behind the cards, the yard turns into the section.
+    const dusk = ease(clamp01((at - 0.7) / 0.26));
+    section.style.background = `rgb(26 20 51 / ${dusk})`;
+    section.style.boxShadow = 'none';
+    others.forEach((el) => wear(el, { opacity: dusk ** 2, transition: 'none' }));
   }
 
   const spring = { y: 0, v: 0 };
-  let yaw = -0.05, speed = 0, travelled = 0;
+  let yaw = -0.05, speed = 0;
 
   function update(dt) {
     clock += dt;
@@ -433,7 +500,7 @@ function startYard({ canvas, button, links }) {
       const { position, rotation, scale } = poseOf(s.n, s.t, clock), flight = flightOf(s.n);
       // When the container below leaves, the one on top is held up and then set down in its place.
       const under = CONTAINERS[s.n].on === undefined ? 0 : flightOf(CONTAINERS[s.n].on).at;
-      if (under && s.t === 1) position[1] += 1.95 * smooth(clamp01(under / 0.32)) - (1.95 + CONTAINERS[s.n].at[1]) * smooth(clamp01((under - 0.5) / 0.42));
+      if (under && s.t === 1) position[1] += 1.85 * ease(clamp01(under / 0.36)) - (1.85 + CONTAINERS[s.n].at[1]) * ease(clamp01((under - 0.45) / 0.3));
       if (Boolean(flight.at) !== s.flight) {
         s.flight = Boolean(flight.at);
         (s.flight ? scene : body).add(mesh);
@@ -447,8 +514,9 @@ function startYard({ canvas, button, links }) {
       target.position.set(position[0], position[1] + extra / 2, position[2]);
       target.rotation.copy(mesh.rotation);
       target.scale.set(scale, scale * (1 + extra / size[1]), scale);
-      if (s.flight) fly(mesh, flight);
+      if (s.flight && mesh.visible) fly(mesh, flight);
     });
+    hauls.forEach(dress);
 
     // Suspension, in small fixed steps so it is stable at any frame rate.
     for (let left = dt; left > 0; left -= 1 / 240) {
@@ -505,30 +573,29 @@ function startYard({ canvas, button, links }) {
     }
   }
 
-  let visible = false, running = false, last = 0;
+  let running = false, last = 0;
   function frame(now) {
-    if (!visible || document.hidden) { running = false; return; }
+    if (document.hidden) { running = false; return; }
     const ms = now - last;
     last = now;
     tune(ms);
     update(Math.min(ms / 1000, 1 / 20));
     renderer.render(scene, camera);
-    requestAnimationFrame(frame);
+    // Only drawn while some of the yard is on screen.
+    running = exposed(scrollY) || exposed(scrolled);
+    if (running) requestAnimationFrame(frame);
   }
   function wake() {
-    if (running || !visible || document.hidden) return;
+    if (running || document.hidden) return;
+    if (!exposed(scrollY) && hauls.every((haul) => haul.at === progress(haul, scrollY))) return;
     running = true;
     requestAnimationFrame((now) => { last = now; requestAnimationFrame(frame); });
   }
-  // Only drawn while one of its windows is on screen.
-  const open = new Set();
-  const watcher = new IntersectionObserver((entries) => {
-    entries.forEach(({ target, isIntersecting }) => (isIntersecting ? open.add(target) : open.delete(target)));
-    visible = open.size > 0;
-    wake();
-  });
-  [heroBox, end.el, ...hauls.map(({ el }) => el)].forEach((el) => watcher.observe(el));
+  addEventListener('scroll', wake, { passive: true });
+  addEventListener('resize', wake);
   document.addEventListener('visibilitychange', wake);
+  if (hauls.some(({ items, alone }) => !alone && items.some(({ el }) => `#${el.id}` === location.hash))) visit(location.hash, 'instant');
+  wake();
 }
 
 (function () {

@@ -68,10 +68,13 @@ button { cursor: pointer; }
 /* One 3D yard behind the whole page. The hero, the hauls and the last section are windows onto it. */
 #yard { position: fixed; inset: var(--bar) 0 0; width: 100%; height: calc(100% - var(--bar)); touch-action: pan-y; cursor: grab; }
 main > section, footer { position: relative; z-index: 1; }
-/* Between projects: the next container flies in until its side fills the screen, and becomes the next section. */
-.haul { position: relative; z-index: 1; height: 150svh; pointer-events: none; }
-.haul i { position: sticky; top: var(--bar); display: block; height: calc(100svh - var(--bar)); background: var(--bg); opacity: 0; }
-.no-3d .haul { display: none; }
+/* Between projects, the next section arrives on the side of its container (truck.js). It stays pinned under the
+   top bar for --pin of scrolling while the container flies in, then scrolls like any other. */
+.stop { --pin: 62svh; position: relative; z-index: 1; pointer-events: none; }
+.stop::after { content: ""; display: block; height: var(--pin); }
+.stop > section { position: sticky; top: var(--bar); pointer-events: auto; box-shadow: 0 10px 0 var(--ink); }
+.anchor { position: absolute; top: var(--pin); }
+.no-3d .stop { --pin: 0px; }
 #yard.on-box { cursor: pointer; }
 #yard.dragging { cursor: grabbing; }
 .hero-copy { position: relative; pointer-events: none; }
@@ -136,8 +139,24 @@ td { padding-left: .75rem; white-space: nowrap; }
 .game .app-bar { gap: .55rem; padding-block: .75rem; }
 .game .app-bar p { flex-basis: 100%; } /* always two rows, so the map below never moves */
 .game .app-bar button:disabled { opacity: .4; cursor: default; background: #fff; }
+.game .app-bar .nudge { background: var(--yellow); }
+.game .app-bar .nudge:hover { background: #fff; }
+.guide { grid-area: 1 / 1; z-index: 1; display: grid; place-items: center; padding: 1rem; background: rgb(255 201 40 / .82); }
+.guide > div { max-width: 31rem; max-height: 100%; overflow: auto; padding: clamp(1rem, 2.4vw, 1.75rem); border: 3px solid var(--ink); border-radius: 6px; background: #fff; }
+.guide h4 { margin: 0; font-size: clamp(1.2rem, 1.9vw, 1.6rem); font-stretch: 118%; line-height: 1.12; letter-spacing: -.02em; text-wrap: balance; }
+.guide ol { display: grid; gap: .85rem; margin: 1.1rem 0 1.3rem; padding: 0; list-style: none; }
+.guide li { display: grid; grid-template-columns: 2.6rem 1fr; gap: .85rem; align-items: start; }
+.guide li p { font-size: 1rem; line-height: 1.4; }
+.sign { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border: 4px solid var(--ink); border-radius: 50%; background: #fff; font-size: 1rem; }
+.sign svg { width: 1.35rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.crate-sign { border-radius: 6px; background: #4CC9FF; }
+.goal-sign { border-radius: 6px; background: var(--magenta); color: #fff; }
+.guide button { min-height: 44px; padding: .4rem 1.1rem; border: 2px solid var(--ink); border-radius: 4px; background: #fff; font-weight: 600; }
+.guide button:hover { background: var(--yellow); }
+.guide .play { background: #5B21D6; color: #fff; }
+.guide .play:hover { background: var(--ink); }
 .board { flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(13rem, 34%); }
-.map { width: 100%; height: 100%; min-height: 0; background: var(--yellow); user-select: none; }
+.map { grid-area: 1 / 1; width: 100%; height: 100%; min-height: 0; background: var(--yellow); user-select: none; }
 .map .tries path { fill: none; stroke: var(--ink); stroke-width: 3; opacity: .16; }
 .map .route path { fill: none; stroke-linejoin: round; stroke-linecap: round; }
 .map .under { stroke: var(--ink); stroke-width: 15; }
@@ -147,6 +166,10 @@ td { padding-left: .75rem; white-space: nowrap; }
 .map .preview path { stroke: var(--ink); stroke-width: 6; stroke-dasharray: 4 16; stroke-linecap: round; pointer-events: none; }
 .map .depot path { fill: var(--ink); stroke: var(--ink); stroke-width: 6; stroke-linejoin: round; }
 .map .depot .door { fill: var(--yellow); }
+.map .depot text { font-size: 28px; }
+.map .tip { pointer-events: none; }
+.map .tip rect { fill: var(--ink); }
+.map .tip text { fill: #fff; font-size: 27px; font-weight: 600; }
 .map .customer { cursor: pointer; outline: none; }
 .map .reach { fill: transparent; }
 .map .disc { fill: #fff; stroke: rgb(26 20 51 / .3); stroke-width: 7; transition: r .15s; }
@@ -164,7 +187,7 @@ td { padding-left: .75rem; white-space: nowrap; }
 .map .van { pointer-events: none; }
 .map .van rect { fill: var(--c); stroke: var(--ink); stroke-width: 5; }
 .map .van .cab { fill: #fff; stroke: var(--ink); stroke-width: 5; stroke-linejoin: round; }
-.side { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-left: 3px solid var(--ink); }
+.side { grid-area: 1 / 2; display: flex; flex-direction: column; min-width: 0; min-height: 0; border-left: 3px solid var(--ink); }
 .score { display: grid; grid-template-columns: 1fr 1fr; margin: 0; border-bottom: 3px solid var(--ink); }
 .score > div { padding: .7rem .9rem; }
 .score > div + div { border-left: 3px solid var(--ink); }
@@ -172,7 +195,9 @@ td { padding-left: .75rem; white-space: nowrap; }
 .score dd { margin: 0; font-size: .92rem; line-height: 1.35; }
 .score b { display: block; font-size: 1.45rem; font-stretch: 112%; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .side canvas { flex: 1; width: 100%; min-height: 0; }
-.load-line { padding: 0 .9rem .9rem; font-weight: 500; line-height: 1.35; }
+.gauge { height: 14px; margin: 0 .9rem .9rem; border: 2px solid var(--ink); border-radius: 4px; overflow: hidden; }
+.gauge i { display: block; width: var(--full, 0%); height: 100%; background: var(--ink); transition: width .4s; }
+.load-line { padding: 0 .9rem .5rem; font-weight: 500; line-height: 1.35; }
 .load-line i { display: inline-block; width: .85em; height: .85em; margin-right: .45em; border: 2px solid var(--ink); border-radius: 3px; vertical-align: -.05em; }
 
 /* Desktop windows are scaled to the space there is (demos.js sets the sizes). */
@@ -272,7 +297,7 @@ td { padding-left: .75rem; white-space: nowrap; }
 @media (max-width: 760px) {
   .hero { min-height: 0; }
   .yard-space { order: 2; height: clamp(340px, 62vw, 470px); }
-  .haul { height: 140svh; }
+  .stop { --pin: 55svh; }
   .hero-copy { order: 1; }
   .hero-foot { order: 3; margin-top: .5rem; }
   :root { --bar: 88px; }
@@ -292,6 +317,8 @@ td { padding-left: .75rem; white-space: nowrap; }
   .scaled { flex: none; overflow: auto hidden; }
   .board { grid-template: auto auto / minmax(0, 1fr); }
   .map { height: auto; aspect-ratio: 1; }
+  .guide { grid-area: 1 / 1; padding: .6rem; }
+  .side { grid-area: 2 / 1; }
   .side { border-left: 0; border-top: 3px solid var(--ink); }
   .side canvas { flex: none; height: 230px; }
   .game .app-bar .chips { flex: 1; }
@@ -303,7 +330,7 @@ td { padding-left: .75rem; white-space: nowrap; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .haul { display: none; }
+  .stop { --pin: 0px !important; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }

@@ -94,7 +94,7 @@ function bandwaveApp() {
   let gains = [0, 0, 0, 0, 0, 0], player = null, playing = false, timer = 0, bins = null;
   fillWindow(app.querySelector('.scaled'));
   // Its lines are drawn for the exact size they are shown at.
-  const sendZoom = () => { if (frame.offsetWidth) frame.contentWindow.postMessage({ type: 'zoom', zoom: frame.getBoundingClientRect().width / frame.offsetWidth }, '*'); };
+  const sendZoom = () => { if (frame.offsetWidth) frame.contentWindow.postMessage({ type: 'zoom', zoom: new DOMMatrix(getComputedStyle(frame).transform).a }, '*'); };
   new ResizeObserver(sendZoom).observe(frame);
 
   addEventListener('message', (event) => {
