@@ -17,12 +17,15 @@ a { color: inherit; text-decoration-thickness: 2px; text-underline-offset: .22em
 a:hover { text-decoration-thickness: 4px; }
 button, input, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
-:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+/* Ink between two white rings, so it shows on every colour here. */
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 2px #fff, 0 0 0 7px #fff; }
+.nobr { white-space: nowrap; }
 
 .skip { position: fixed; left: 1rem; top: -5rem; z-index: 20; padding: .6rem 1rem; background: #fff; color: var(--ink); }
 .skip:focus { top: .5rem; }
 
 .button {
+  position: relative;
   display: inline-block;
   padding: .75rem 1.25rem;
   border: 0;
@@ -34,8 +37,12 @@ button { cursor: pointer; }
   text-decoration: none;
   transition: transform .2s cubic-bezier(.2, .8, .2, 1);
 }
-.button:hover { transform: translateY(-3px); }
-.button:active { transform: none; }
+/* A lifted element leaves a gap below it. The ::after fills that gap, so the pointer never falls out and starts a flicker. */
+@media (hover: hover) {
+  .button:hover { transform: translateY(-3px); }
+  .button:hover::after { content: ""; position: absolute; inset: 100% 0 auto; height: 3px; }
+  .button:active { transform: none; }
+}
 .links { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.5rem; font-weight: 600; }
 .lede { font-size: clamp(1.15rem, 1.6vw, 1.4rem); line-height: 1.4; }
 
@@ -52,20 +59,24 @@ button { cursor: pointer; }
 .road::after { content: ""; position: absolute; inset: auto 0 7px; height: 2px; background: repeating-linear-gradient(90deg, #fff9 0 12px, transparent 12px 22px); }
 .road a { display: grid; place-items: start center; padding-top: 7px; font-size: .9rem; color: #CFC8E6; }
 .road a:hover, .road a[aria-current] { color: #fff; }
-.road a[aria-current] { font-weight: 600; }
+.road a[aria-current], .bar-contact[aria-current] { font-weight: 600; }
+.bar-contact[aria-current] { color: var(--yellow); }
 .road-truck { position: absolute; left: -22px; bottom: 6px; width: 40px; height: 20px; will-change: transform; pointer-events: none; }
 
 /* Hero */
-.hero { position: relative; display: flex; flex-direction: column; justify-content: space-between; min-height: min(calc(100svh - var(--bar)), 880px); padding: clamp(1.5rem, 4vw, 3.5rem) var(--edge) 1.75rem; overflow: hidden; background: var(--yellow); }
+.hero { position: relative; display: flex; flex-direction: column; justify-content: space-between; min-height: min(calc(100svh - var(--bar)), max(880px, 50vw)); padding: clamp(1.5rem, 4vw, 3.5rem) var(--edge) 1.75rem; overflow: hidden; background: var(--yellow); }
 #yard { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; }
 #yard.on-box { cursor: pointer; }
 #yard.dragging { cursor: grabbing; }
 .hero-copy { position: relative; pointer-events: none; }
 .hero h1 { max-width: 7.2em; font-size: clamp(3rem, 7vw, 7.25rem); line-height: .92; letter-spacing: -.045em; }
 .hero .lede { max-width: 32ch; margin-top: 1.5rem; font-weight: 500; }
-.hero-foot { position: relative; display: flex; flex-wrap: wrap; justify-content: flex-end; margin-top: 2rem; pointer-events: none; }
+.hero-foot { position: relative; display: flex; flex-wrap: wrap; margin-top: 2rem; pointer-events: none; }
 .hero-foot button { pointer-events: auto; }
-.no-3d #yard, .no-3d .hero-foot { display: none; }
+.no-3d #yard, .no-3d .hero-foot, .no-3d .yard-links { display: none; }
+/* Keyboard way to the containers: each link appears only while it has focus. */
+.yard-links a { position: absolute; right: var(--edge); bottom: 1.75rem; z-index: 1; padding: .75rem 1.25rem; border-radius: 4px; background: #fff; font-weight: 600; }
+.yard-links a:not(:focus) { width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
 
 /* Project bands */
 .band {
@@ -78,18 +89,19 @@ button { cursor: pointer; }
 .band h2, .more h2 { font-size: clamp(2.3rem, 4.6vw, 4.4rem); }
 .copy .lede { margin-top: 1.25rem; font-weight: 500; }
 .copy .links { margin-top: 1.75rem; }
+.copy .note { margin-top: 1rem; font-size: .95rem; line-height: 1.45; }
 .status { display: flex; align-items: center; gap: .6rem; margin-top: 1.1rem; }
 .status-dot { flex: none; width: 12px; height: 12px; border: 2px solid currentColor; border-radius: 50%; }
 .status[data-stage="awake"] .status-dot { background: #5CFFB0; }
 .status[data-stage="asleep"] .status-dot { background: var(--yellow); }
 details { margin-top: 1.5rem; padding-top: 1rem; border-top: 2px solid color-mix(in srgb, currentColor 35%, transparent); }
-details { overflow: hidden; }
 summary { display: flex; align-items: center; gap: .6rem; width: fit-content; font-weight: 600; cursor: pointer; list-style: none; }
 summary::-webkit-details-marker { display: none; }
 summary::before { content: ""; width: .55em; height: .55em; margin: 0 .15em; border: solid currentColor; border-width: 0 3px 3px 0; transform: rotate(-45deg); transition: transform .35s cubic-bezier(.2, .8, .2, 1); }
 .unfolded summary::before { transform: translateY(-.15em) rotate(45deg); }
-details > :not(summary) { opacity: 0; transition: opacity .3s; }
-.unfolded > :not(summary) { opacity: 1; }
+/* script.js adds .js, so without it the text is simply there. */
+.js details > :not(summary) { opacity: 0; transition: opacity .3s; }
+.js .unfolded > :not(summary) { opacity: 1; }
 details > :not(summary) { margin-top: 1rem; }
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 caption { padding-bottom: .5rem; text-align: left; font-weight: 600; }
@@ -101,7 +113,8 @@ td { padding-left: .75rem; white-space: nowrap; }
 /* The real apps */
 /* --room is how tall an app can be and still fit in the window under the top bar. */
 .app { --room: calc(100svh - var(--bar) - 3rem - 7px); display: flex; flex-direction: column; min-width: 0; height: clamp(400px, var(--room), 860px); border: 3px solid var(--ink); border-radius: 6px; overflow: hidden; background: #fff; color: var(--ink); }
-.app iframe { display: block; width: 100%; border: 0; }
+/* color-scheme asks LogiQuery for its dark look too, in browsers that pass this on. */
+.app iframe { display: block; width: 100%; border: 0; color-scheme: dark; }
 .app-bar { flex: none; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem 1.5rem; padding: .85rem 1.1rem; border-bottom: 3px solid var(--ink); }
 .app-bar p { flex: 1 1 20rem; font-weight: 500; line-height: 1.4; }
 .app-bar button { min-height: 42px; padding: .4rem .95rem; border: 2px solid var(--ink); border-radius: 4px; background: #fff; font-weight: 600; transition: background-color .15s; }
@@ -126,14 +139,14 @@ td { padding-left: .75rem; white-space: nowrap; }
 .scaled iframe { position: absolute; inset: 0 auto auto 0; transform-origin: 0 0; }
 .desk { display: grid; place-items: start center; flex: 1; min-height: 0; padding: 1.5rem; background: url(images/yard.svg) center / cover #2B2152; }
 .desk .scaled { background: none; outline: 1px solid rgb(255 255 255 / .25); outline-offset: -1px; border-radius: 12px; backdrop-filter: blur(16px); box-shadow: 0 24px 70px rgb(0 0 0 / .6); transition: height .4s cubic-bezier(.2, .8, .2, 1); }
-.desk iframe { color-scheme: dark; }
 
 /* Wide windows: text beside the app, so a whole project fits on one screen */
 @media (min-width: 1100px) {
   .band {
     grid-template-columns: minmax(17rem, 24rem) minmax(0, 1fr); gap: clamp(2rem, 3.5vw, 4rem); align-items: start;
-    min-height: calc(100svh - var(--bar)); padding-block: calc(1.5rem + 7px) 1.5rem;
+    padding-block: calc(1.5rem + 7px) 1.5rem;
   }
+  .app { height: clamp(400px, var(--room), 80vw); }
   .copy { grid-template-columns: minmax(0, 1fr); padding-top: clamp(0rem, 5svh, 3rem); }
   .band h2 { font-size: clamp(2.1rem, 3.1vw, 3.1rem); }
   .copy .links { margin-top: 1.4rem; }
@@ -142,12 +155,22 @@ td { padding-left: .75rem; white-space: nowrap; }
   .band table, .band details p { font-size: .95rem; }
 }
 
+/* Large monitors: everything grows with the screen */
+@media (min-width: 2000px) and (min-height: 1100px) {
+  html { font-size: 125%; }
+}
+
 /* Stacked containers */
 .more { padding: clamp(3.5rem, 7vw, 6.5rem) var(--edge); background: var(--ink); }
 .more h2 { color: #fff; }
 .stack { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; margin-top: 2.25rem; }
-.crate { display: flex; flex-direction: column; padding: calc(1.4rem + 12px) 1.4rem 1.4rem; border-radius: 3px; background: var(--ribs) top / 100% 12px no-repeat var(--bg); color: var(--fg, var(--ink)); transition: transform .3s cubic-bezier(.2, .8, .2, 1); }
-.crate:hover, .crate:target { transform: translateY(-8px); }
+.crate { position: relative; display: flex; flex-direction: column; scroll-margin-top: 1.25rem; padding: calc(1.4rem + 12px) 1.4rem 1.4rem; border-radius: 3px; background: var(--ribs) top / 100% 12px no-repeat var(--bg); color: var(--fg, var(--ink)); transition: transform .3s cubic-bezier(.2, .8, .2, 1); }
+.crate:target { animation: arrive .9s cubic-bezier(.2, .8, .2, 1); }
+@keyframes arrive { 35% { transform: translateY(-14px); } }
+@media (hover: hover) {
+  .crate:hover { transform: translateY(-8px); }
+  .crate:hover::after { content: ""; position: absolute; inset: 100% 0 auto; height: 8px; }
+}
 .crate h3 { font-size: 1.45rem; line-height: 1.1; }
 .crate p { margin-top: .6rem; }
 .art { display: block; width: 100%; height: auto; margin-bottom: 1.1rem; border: 3px solid var(--ink); border-radius: 4px; font-family: inherit; }
@@ -160,7 +183,6 @@ td { padding-left: .75rem; white-space: nowrap; }
 .load-controls button { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--yellow); color: var(--ink); cursor: pointer; }
 .load-controls button:hover { background: #fff; }
 .load-controls svg { width: 24px; fill: currentColor; }
-.load-controls :focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .load .pause-icon, .load.playing .play-icon { display: none; }
 .load.playing .pause-icon { display: inline; }
 .load-controls input { flex: 1; min-width: 0; height: 28px; margin: 0; background: none; appearance: none; cursor: pointer; --done: 100%; }
@@ -168,7 +190,7 @@ td { padding-left: .75rem; white-space: nowrap; }
 .load-controls input::-moz-range-track { height: 8px; border-radius: 4px; background: linear-gradient(90deg, #4CC9FF var(--done), #6E61A8 var(--done)); }
 .load-controls input::-webkit-slider-thumb { appearance: none; width: 24px; height: 24px; margin-top: -8px; border: 0; border-radius: 50%; background: #fff; }
 .load-controls input::-moz-range-thumb { width: 24px; height: 24px; border: 0; border-radius: 50%; background: #fff; }
-.crate:hover .lift { transform: translateY(-12px); transition-delay: calc(var(--i) * 35ms); }
+.crate:hover .load:not(:hover, .playing) .lift { transform: translateY(-12px); transition-delay: calc(var(--i) * 35ms); }
 .crate:hover .sway { transform: translateX(-34px); transition-duration: 1.4s; }
 .crate:hover .pass { transform: translate(26px, -10px) rotate(4deg); }
 .crate:hover .nod { transform: translateY(-2px); }
@@ -209,20 +231,26 @@ td { padding-left: .75rem; white-space: nowrap; }
   #yard { position: relative; inset: auto; order: 2; width: calc(100% + 2 * var(--edge)); height: clamp(340px, 62vw, 470px); mask-image: linear-gradient(transparent, #000 36px); margin-inline: calc(var(--edge) * -1); }
   .hero-copy { order: 1; }
   .hero-foot { order: 3; margin-top: .5rem; }
-  .road a { padding: 0; place-items: center; }
-  .road a span { width: 9px; height: 9px; margin-bottom: 6px; overflow: hidden; border-radius: 50%; background: #CFC8E6; color: transparent; font-size: 0; }
-  .road a[aria-current] span { background: var(--yellow); }
+  :root { --bar: 88px; }
+  .road-bar { flex-wrap: wrap; justify-content: space-between; align-content: start; gap: 0; }
+  .site-name, .bar-contact { line-height: 42px; }
+  .road { order: 3; flex: 0 0 100%; height: 46px; grid-template-columns: repeat(5, auto); justify-content: space-between; }
+  .road a { min-width: 44px; padding-top: 4px; font-size: clamp(.78rem, 3.7vw, .9rem); }
 }
 
 @media (max-width: 600px) {
   .crate { grid-column: 1 / -1; }
   .reply { grid-template-columns: 1fr; }
+}
+
+/* Phones, upright or sideways (demos.js uses the same rule) */
+@media (max-width: 600px), (max-width: 1099px) and (max-height: 500px) {
   .app { height: auto; }
   .poster { min-height: 560px; }
   .app .logiquery-frame { flex: none; height: 620px; }
   .scaled { flex: none; overflow: auto hidden; }
   #routing-app .scaled { height: 860px; }
-  #tribit-app .scaled { height: 390px; }
+  #tribit-app .scaled { height: max(390px, 60vw); }
   .desk { flex: none; min-height: 560px; padding: 1rem .75rem; }
 }
 

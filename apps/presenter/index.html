@@ -10,6 +10,8 @@
 .content { scrollbar-width: none; }
 /* bridge.js presses this key itself, so it should not light up. */
 .shell[data-flash="format"] .answer-format { animation: none !important; }
+/* Setup, Snapshot and Click-through need the desktop app. */
+.titlebar .status-row > button:last-child, .snapshot-button, .click-through-control { display: none !important; }
 </style>
 </head>
 <body>

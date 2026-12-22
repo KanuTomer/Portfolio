@@ -12,7 +12,7 @@ const NOTES = [
     say: 'My dissertation studied truck routing with 3D loading, where one customer’s order can be split across several trucks.',
     points: ['A genetic algorithm plans the routes and packs each truck.', 'Every load can be replayed box by box in 3D.', 'The proposed model runs as a public demo.'],
     challenged: 'My later neural network finds shorter routes on large, splittable orders, and finds them faster.' },
-  { name: 'AI-Data-Analyst', at: 'README', about: 'logiquery sql query database data analyst agent question english postgresql postgres fastapi react python safe secure security checked check trust guard llm web',
+  { name: 'AI-Data-Analyst', at: 'README', about: 'logiquery sql query database data analyst agent question english postgresql postgres fastapi python safe secure security checked check trust guard llm web',
     say: 'LogiQuery turns a plain English question into SQL, then shows the answer, the table and the query behind it. Nothing the AI writes is trusted.',
     points: ['Each query is checked, limited to reading, capped and timed out.', 'It runs as a database user that can’t write.', 'On 20 held-out questions, accuracy rose from 25% with table names alone to 100% with the full agent.'],
     challenged: 'Twenty questions is a small test, and the data is synthetic.' },
@@ -24,7 +24,7 @@ const NOTES = [
     say: 'Bandwave is a Windows 11 app and widget for Sony earbuds, so you don’t have to reach for your phone.',
     points: ['Shows the left, right and case batteries.', 'Switches noise cancelling and ambient sound.', 'Shapes the sound with your own EQs.'],
     challenged: 'It started with one model, the WF-C710N. Other Sony devices may be listed as not supported yet.' },
-  { name: 'Presentation-Helper', at: 'README', about: 'presenterai presenter presentation copilot assistant documents local private privacy search typescript electron sqlite windows desktop overlay react llm',
+  { name: 'Presentation-Helper', at: 'README', about: 'presenterai presenter presentation copilot assistant documents local private privacy search typescript electron sqlite windows desktop overlay llm',
     say: 'This window is PresenterAI. It finds the supporting detail in your own documents while you present.',
     points: ['Your documents and the search index stay on your PC.', 'Up to five matching passages go to the model with your question.', 'Built with TypeScript, Electron, .NET and SQLite.'],
     challenged: 'On this page the answers were written in advance. The desktop app writes them with an OpenAI model.' },
@@ -32,6 +32,29 @@ const NOTES = [
     say: 'I’ve built several full-stack web apps.',
     points: ['Lexora: a moderated library where college students share notes and past papers.', 'SnapBot: a website chatbot that answers from an organization’s own content and cites its sources.', 'SafeGuard: a personal safety project with a React dashboard and a React Native app.'],
     challenged: 'SafeGuard is a learning project, not a real emergency service.' },
+];
+// Questions about the person rather than a project, matched by phrase.
+const ABOUT = [
+  { ask: /\b(contact|reach|e-?mail|hire|hiring|available|availability|freelance|internship|job|cv|resume)\b|\bget in touch\b/i,
+    say: 'The best way to reach me is email: kanutomer2008@gmail.com.',
+    points: ['You can also find me on LinkedIn, at linkedin.com/in/kanu-tomer.', 'My code is on GitHub, at github.com/KanuTomer.', 'All three are linked at the bottom of this page.'],
+    challenged: 'I haven’t put my availability on this page, so please ask me directly.' },
+  { ask: /\b(best|favou?rite|proudest|biggest|start with|look at first)\b/i,
+    say: 'Start with the neural truck routing. It’s the first project on this page.',
+    points: ['A neural network plans the routes, and every box has to physically fit.', 'With large, splittable orders its routes were 2.9% shorter than a genetic algorithm’s.', 'You can explore its real results here in 3D.'],
+    challenged: 'For something you can use today, try LogiQuery. It’s live.' },
+  { ask: /\b(who are you|who is kanu|about (yourself|you|kanu)|introduce|your (background|story))\b/i,
+    say: 'I’m Kanu Tomer. I build software that combines full-stack development, AI and optimization.',
+    points: ['AI and optimization for logistics, such as truck routing and loading.', 'Full-stack web apps.', 'Windows apps for audio gear.'],
+    challenged: 'Each of those has a project on this page that you can try.' },
+  { ask: /\b(study|studied|degree|university|college|education|thesis|dissertation)\b/i,
+    say: 'My dissertation studied truck routing with 3D loading, where one customer’s order can be split across several trucks.',
+    points: ['A genetic algorithm plans the routes and packs each truck.', 'Every load can be replayed box by box in 3D.', 'The proposed model runs as a public demo.'],
+    challenged: 'My later neural network finds shorter routes on large, splittable orders, and finds them faster.' },
+  { ask: /\b(skills?|languages?|tech stack|stack|tools?|technolog(y|ies))\b/i,
+    say: 'I work with Python, TypeScript and C++, among others.',
+    points: ['AI and data: PyTorch, FastAPI and PostgreSQL.', 'Web: React, Node.js and Supabase.', 'Shipping: Docker and GitHub Actions.'],
+    challenged: 'Every project here links to its code, so you can judge for yourself.' },
 ];
 const NONE = { say: 'None of the notes on this page cover that.', points: ['Try a tool, such as Bluetooth, React or PyTorch.', 'Try a topic, such as security or logistics.', 'Try a project name.'], challenged: 'Email me and I’ll answer it myself.' };
 const FILLER = new Set('a an and any are as at be been by can could did do does ever for from had has have he his how i in into is it its kanu kind know made make me my of on or project projects she show tell that the their them there they this to use used uses using was were what when where which who why will with work worked working would you your about built build'.split(' '));
@@ -85,7 +108,8 @@ function findNotes(question) {
     idle();
     setTimeout(() => { holding = false; sendHeight(); }, 150);
     if (cancelled) return { ok: false, error: { code: 'cancelled', message: 'Cancelled.', retryable: true } };
-    const found = findNotes(question), best = found[0] || NONE;
+    const about = ABOUT.find((note) => note.ask.test(question));
+    const found = about ? [{ ...about, name: 'This page', at: 'Portfolio' }] : findNotes(question), best = found[0] || NONE;
     return { ok: true, response: {
       responseStyle: 'presenter', category: 'QUESTION', support: found.length ? 'document-supported' : 'unsupported-project-claim', evidenceIssue: 'none',
       say: best.say, keyPoints: best.points, ifChallenged: best.challenged,

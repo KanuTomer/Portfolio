@@ -4,8 +4,9 @@
   const road = document.getElementById('road');
   const truck = document.getElementById('road-truck');
   const links = [...road.querySelectorAll('a')];
+  const contact = document.querySelector('.bar-contact'), footer = document.querySelector(contact.hash);
   const sections = links.map((link) => document.querySelector(link.hash));
-  let marks = [];
+  let marks = [], footerAt = Infinity;
   let queued = false;
 
   // Pair each scroll position with a spot on the road. Measured only when the layout changes.
@@ -17,6 +18,8 @@
       marks.push({ y: sections[i].getBoundingClientRect().top + scrollY, x: box.left - left + box.width / 2 });
     });
     const end = document.documentElement.scrollHeight - innerHeight * 0.6;
+    // The page may end before the footer gets as high as the other sections do.
+    footerAt = Math.min(footer.getBoundingClientRect().top + scrollY, end - 4);
     marks.push({ y: Math.max(end, marks[marks.length - 1].y + 1), x: road.clientWidth - 20 });
     move();
   }
@@ -30,10 +33,9 @@
     const a = marks[i - 1], b = marks[i];
     const t = Math.min(1, Math.max(0, (y - a.y) / (b.y - a.y)));
     truck.style.transform = `translateX(${(a.x + (b.x - a.x) * t).toFixed(1)}px)`;
-    links.forEach((link, n) => {
-      const next = marks[n + 2];
-      const here = marks[n + 1].y <= y && (n === links.length - 1 || next.y > y);
-      if (here) link.setAttribute('aria-current', 'true');
+    const spots = [...links.map((link, n) => [link, marks[n + 1].y]), [contact, footerAt]];
+    spots.forEach(([link, from], n) => {
+      if (from <= y && (n === spots.length - 1 || spots[n + 1][1] > y)) link.setAttribute('aria-current', 'true');
       else link.removeAttribute('aria-current');
     });
   }
@@ -66,14 +68,17 @@
   }
 })();
 
-/* Dropdowns glide open and shut. Pressing again halfway turns them around from where they are. */
+/* ---------- Dropdowns glide open and shut ---------- */
+
+// Pressing again halfway turns them around from where they are.
+document.documentElement.classList.add('js');
 document.querySelectorAll('details').forEach((box) => {
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  let gliding = null;
-  box.classList.toggle('unfolded', box.open);
+  let gliding = null, opening = box.open;
+  box.classList.toggle('unfolded', opening);
   box.querySelector('summary').addEventListener('click', (event) => {
     event.preventDefault();
-    const opening = !box.classList.contains('unfolded');
+    opening = !opening;
     const from = box.offsetHeight;
     gliding?.cancel();
     box.open = opening;
@@ -81,8 +86,13 @@ document.querySelectorAll('details').forEach((box) => {
     box.open = true;
     requestAnimationFrame(() => box.classList.toggle('unfolded', opening));
     gliding = box.animate({ height: [`${from}px`, `${to}px`] }, { duration: calm.matches ? 0 : 380, easing: 'cubic-bezier(.2, .8, .2, 1)' });
-    gliding.onfinish = () => { box.open = opening; gliding = null; };
+    box.style.overflow = 'hidden'; // only while moving, so focus rings are never cut off
+    gliding.onfinish = () => { box.open = opening; box.style.overflow = ''; gliding = null; };
   });
   // Opened by the browser itself, for example by find-in-page.
-  box.addEventListener('toggle', () => { if (!gliding) box.classList.toggle('unfolded', box.open); });
+  box.addEventListener('toggle', () => {
+    if (gliding) return;
+    opening = box.open;
+    box.classList.toggle('unfolded', opening);
+  });
 });

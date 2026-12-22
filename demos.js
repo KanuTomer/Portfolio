@@ -4,9 +4,11 @@ const byId = (id) => document.getElementById(id);
 
 /* ---------- Desktop windows, scaled to the space there is ---------- */
 
-const isPhone = () => innerWidth <= 600;
+const phone = matchMedia('(max-width: 600px), (max-width: 1099px) and (max-height: 500px)'); // the same rule as in styles.css
+const isPhone = () => phone.matches;
+const LARGEST = 1.6; // on big monitors apps grow too, up to this
 
-// data-width and data-height are the least room an app needs. With less, it is drawn smaller; with more, it gets more.
+// data-width and data-height are the least room an app needs. With less, it is drawn smaller; with much more, larger.
 // On phones it stops shrinking at half size, and wide apps scroll sideways instead. data-narrow is the least width
 // for an app that has a phone layout of its own.
 function fillWindow(box) {
@@ -15,10 +17,10 @@ function fillWindow(box) {
     const w = box.clientWidth, h = box.clientHeight;
     if (!w || !h) return;
     const least = Number((isPhone() && narrow) || width);
-    const scale = isPhone() ? Math.max(0.5, Math.min(1, w / least)) : Math.min(1, w / least, h / Number(height));
+    const scale = isPhone() ? Math.max(0.5, Math.min(1, w / least)) : Math.min(LARGEST, Math.max(Math.min(1, w / least, h / Number(height)), Math.min(w / least, h / Number(height)) * 0.85));
     frame.style.cssText = `width:${Math.max(least, w / scale)}px;height:${h / scale}px;transform:scale(${scale})`;
   };
-  new ResizeObserver(fit).observe(box);
+  new ResizeObserver(() => requestAnimationFrame(fit)).observe(box);
 }
 
 /* ---------- Neural routing: the same problem, three solvers ---------- */
@@ -28,7 +30,8 @@ function routingApp() {
   fillWindow(app.querySelector('.scaled'));
   buttons.forEach((button) => button.addEventListener('click', () => {
     buttons.forEach((b) => b.setAttribute('aria-pressed', b === button));
-    frame.src = button.dataset.src;
+    // replace() keeps this out of the browser's history, so Back still leaves the page.
+    frame.contentWindow.location.replace(new URL(button.dataset.src, document.baseURI).href);
   }));
 }
 
@@ -95,7 +98,7 @@ function createPlayer(gains) {
   const chords = [[57, 60, 64, 67], [53, 57, 60, 64], [48, 55, 60, 64], [55, 59, 62, 65]];
   const roots = [33, 29, 36, 31];
   const sixteenth = 60 / 94 / 4;
-  let step = 0, nextAt = 0, timer = 0;
+  let step = 0, nextAt = 0, timer = 0, wanted = false;
 
   function play(s, at) {
     const bar = Math.floor(s / 16) % 4, beat = s % 16;
@@ -120,7 +123,9 @@ function createPlayer(gains) {
     analyser,
     setBand: (i, gain) => filters[i].gain.setTargetAtTime(gain, audio.currentTime, 0.03),
     async start() {
+      wanted = true;
       await audio.resume();
+      if (!wanted) return; // stopped again while the audio was waking up
       nextAt = Math.max(nextAt, audio.currentTime + 0.05);
       out.gain.setTargetAtTime(0.85, audio.currentTime, 0.03);
       schedule();
@@ -128,6 +133,7 @@ function createPlayer(gains) {
       timer = setInterval(schedule, 90);
     },
     stop() {
+      wanted = false;
       clearInterval(timer);
       out.gain.setTargetAtTime(0, audio.currentTime, 0.04);
       timer = 0;
@@ -158,7 +164,6 @@ function tribitApp() {
   function setPlaying(on) {
     if (on === playing) return;
     playing = on;
-    button.setAttribute('aria-pressed', on);
     button.textContent = on ? 'Stop music' : 'Play music';
     clearInterval(timer);
     if (on) {
@@ -189,17 +194,17 @@ function presenterApp() {
     const space = getComputedStyle(desk);
     const w = desk.clientWidth - 2 * parseFloat(space.paddingLeft), h = desk.clientHeight - 2 * parseFloat(space.paddingTop);
     const width = isPhone() ? 460 : 760;
-    const scale = Math.min(1, w / width, isPhone() ? 1 : h / TALLEST);
+    const scale = isPhone() ? Math.min(1, w / width) : Math.min(LARGEST, w / width, h / TALLEST);
     box.style.width = `${width * scale}px`;
     box.style.height = `${height * scale}px`;
     frame.style.cssText = `width:${width}px;height:${height}px;transform:scale(${scale})`;
   }
   let deskWidth = 0, deskHeight = 0;
-  new ResizeObserver(() => {
+  new ResizeObserver(() => requestAnimationFrame(() => {
     if (desk.clientWidth === deskWidth && (isPhone() || desk.clientHeight === deskHeight)) return;
     deskWidth = desk.clientWidth; deskHeight = desk.clientHeight;
     fit();
-  }).observe(desk);
+  })).observe(desk);
   // The desktop app resizes its window to fit the answer; this does the same.
   addEventListener('message', (event) => {
     if (event.source !== frame.contentWindow || event.data?.from !== 'presenter') return;

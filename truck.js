@@ -9,14 +9,14 @@ const YELLOW = '#FFC928';
 // float = where it hovers before loading, as [right, up] on screen, clear of the headline.
 // slim = only a strip of its side shows once loaded, so the name is painted smaller and higher.
 const CONTAINERS = [
-  { name: 'Neural routing', href: '#neural', color: '#E4007C', at: [0, 0, 0], size: [2.2, 1.3, 1.1], float: [0.75, 3.5], slim: true },
+  { name: 'Neural routing', href: '#neural', color: '#E4007C', at: [0, 0, 0], size: [2.2, 1.3, 1.1], float: [0.75, 3.3], slim: true },
   { name: 'GA loading', href: '#ga', color: '#4CC9FF', dark: true, at: [0, 1.3, 0], size: [1.6, 0.55, 1.1], on: 0, float: [0, 2] },
-  { name: 'LogiQuery', href: '#logiquery', color: '#0A4DFF', at: [2.2, 0, 0], size: [1.6, 1.5, 1.1], float: [-0.9, 3.4] },
-  { name: 'SnapBot', href: '#snapbot', color: '#00805A', at: [3.8, 0, 0], size: [1.2, 1.1, 1.1], float: [2.15, 3.7] },
+  { name: 'LogiQuery', href: '#logiquery', color: '#0A4DFF', at: [2.2, 0, 0], size: [1.6, 1.5, 1.1], float: [-0.9, 3.2] },
+  { name: 'SnapBot', href: '#snapbot', color: '#00805A', at: [3.8, 0, 0], size: [1.2, 1.1, 1.1], float: [2.15, 3.45] },
   { name: 'Tribit Connect', href: '#tribit', color: '#5B21D6', at: [0, 0, 1.1], size: [1.5, 1, 0.9], float: [-1.5, 1.95] },
   { name: 'Bandwave', href: '#bandwave', color: '#FFFFFF', dark: true, at: [1.5, 0, 1.1], size: [1.1, 0.7, 0.9], float: [1.25, 2.1] },
   { name: 'PresenterAI', href: '#presenter', color: '#FF4B1F', dark: true, at: [2.6, 0, 1.1], size: [1.4, 1, 0.9], float: [2.6, 2.6] },
-  { name: 'Lexora', href: '#lexora', color: '#FF9CCB', dark: true, at: [4, 0, 1.1], size: [1, 0.75, 0.9], float: [3.4, 3.45] },
+  { name: 'Lexora', href: '#lexora', color: '#FF9CCB', dark: true, at: [4, 0, 1.1], size: [1, 0.75, 0.9], float: [3.4, 3.3] },
 ];
 
 /* ---------- Small helpers ---------- */
@@ -204,9 +204,10 @@ function buildTruck() {
 
 /* ---------- Scene ---------- */
 
-function startYard({ canvas, button }) {
+function startYard({ canvas, button, links }) {
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
-  let density = Math.min(devicePixelRatio || 1, 2);
+  const FULL = Math.min(devicePixelRatio || 1, 2); // pixels drawn per CSS pixel
+  let density = FULL;
   renderer.setPixelRatio(density);
 
   const scene = new THREE.Scene();
@@ -238,7 +239,7 @@ function startYard({ canvas, button }) {
     const stacked = matchMedia('(max-width: 760px)').matches;
     const share = stacked ? 0.94 : 0.58; // how much of the width the truck takes
     const cx = stacked ? 0.5 : 0.68;
-    const cy = stacked ? 0.73 : 0.65;
+    const cy = stacked ? 0.73 : 0.68;
     const across = Math.max(7.4 / share, (stacked ? 6.4 : 6.2) * (width / height));
     const down = across * (height / width);
     Object.assign(camera, { left: -across * cx, right: across * (1 - cx), top: down * cy, bottom: -down * (1 - cy) });
@@ -292,6 +293,16 @@ function startYard({ canvas, button }) {
     document.querySelector(CONTAINERS[n].href).scrollIntoView();
   });
   canvas.addEventListener('pointercancel', release);
+  // The same containers for the keyboard: focusing a link lifts its container.
+  CONTAINERS.forEach((box, n) => {
+    const link = document.createElement('a');
+    link.href = box.href;
+    link.textContent = box.name;
+    link.addEventListener('focus', () => setHot(n));
+    link.addEventListener('blur', () => setHot(-1));
+    links.append(link);
+  });
+
   canvas.addEventListener('pointerleave', () => { lean = 0; probe = false; setHot(-1); });
   function pick() {
     ray.setFromCamera(pointer, camera);
@@ -363,19 +374,39 @@ function startYard({ canvas, button }) {
   boxes.forEach((mesh) => mesh.material.forEach((m) => renderer.initTexture(m.map)));
   renderer.render(scene, camera);
 
-  let visible = false, running = false, last = 0, slow = 0;
+  /* Draw fewer pixels if this device can't keep up. A slow frame rate can also be a limit set by the browser
+     to save power, which fewer pixels can't help, so each cut has to earn its place or it is undone for good. */
+  let average = 16, since = 0, cut = null, settled = false;
+  function setDensity(value) {
+    density = value;
+    since = 0;
+    renderer.setPixelRatio(density);
+    resize();
+  }
+  function tune(ms) {
+    if (ms > 200) return;
+    average += (ms - average) * 0.08;
+    since += 1;
+    if (settled || since < 45) return;
+    if (cut) {
+      const helped = average < cut.average * 0.85;
+      settled = !helped;
+      if (!helped) setDensity(FULL);
+      cut = null;
+    } else if (average > 24 && density > 1) {
+      cut = { average };
+      setDensity(Math.max(1, density * 0.7));
+    } else if (density < FULL && average < 13 && since > 900) {
+      setDensity(FULL); // fast again for a while: whatever slowed it has passed
+    }
+  }
+
+  let visible = false, running = false, last = 0;
   function frame(now) {
     if (!visible || document.hidden) { running = false; return; }
     const ms = now - last;
     last = now;
-    // Drop to a lighter resolution if this device can't keep up.
-    slow = ms > 24 && ms < 200 ? slow + 1 : Math.max(0, slow - 1);
-    if (slow > 30 && density > 1) {
-      density = Math.max(1, density * 0.7);
-      slow = 0;
-      renderer.setPixelRatio(density);
-      resize();
-    }
+    tune(ms);
     update(Math.min(ms / 1000, 1 / 20));
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
@@ -396,6 +427,7 @@ function startYard({ canvas, button }) {
       startYard({
         canvas: document.getElementById('yard'),
         button: document.getElementById('yard-toggle'),
+        links: document.getElementById('yard-links'),
       });
     } catch (error) {
       // No WebGL or no library: the project links in the top bar still work.
