@@ -88,7 +88,8 @@ button { cursor: pointer; }
 /* Hero */
 .hero { position: relative; display: flex; flex-direction: column; justify-content: space-between; min-height: min(calc(100svh - var(--bar)), max(880px, 50vw)); padding: clamp(1.5rem, 4vw, 3.5rem) var(--edge) 1.75rem; pointer-events: none; }
 /* One 3D yard behind the whole page. The hero, the hauls and the last section are windows onto it. */
-#yard { position: fixed; inset: var(--bar) 0 0; width: 100%; height: calc(100% - var(--bar)); touch-action: pan-y; cursor: grab; }
+#yard { position: fixed; inset: var(--bar) 0 0; width: 100%; height: calc(100% - var(--bar)); touch-action: pan-y; }
+#yard.on-truck { cursor: grab; }
 main > section, footer { position: relative; z-index: 1; }
 /* Projects follow each other down the page with a strip of yard (--gap) in between. As one comes up, its container flies
    to it (truck.js). It docks under the top bar for --hold: a bit more than one turn of the wheel, so there is always a
@@ -107,6 +108,8 @@ main > .hero { z-index: 7; }
 #yard.on-box { cursor: pointer; }
 #yard.dragging { cursor: grabbing; }
 .hero-copy { position: relative; pointer-events: none; }
+/* Clicks go past these sections to the truck, but not through their text, so it can be selected and copied. */
+.hero-copy > *, .contact > * { width: fit-content; pointer-events: auto; }
 .hero h1 { max-width: 7.2em; font-size: clamp(3rem, 7vw, 7.25rem); line-height: .92; letter-spacing: -.045em; }
 .hero .lede { max-width: 32ch; margin-top: 1.5rem; font-weight: 500; }
 .hero-foot { position: relative; display: flex; flex-wrap: wrap; margin-top: 2rem; pointer-events: none; }
@@ -309,10 +312,15 @@ td { padding-left: .75rem; white-space: nowrap; }
 }
 
 .contact { padding: clamp(4rem, 9vw, 8rem) var(--edge); min-height: calc(100svh - var(--bar)); background: var(--ribs) top / 100% 14px no-repeat; pointer-events: none; }
-.contact a { pointer-events: auto; }
 .no-3d .contact { min-height: 0; }
 .contact h2 { max-width: 9em; font-size: clamp(2.8rem, 8vw, 7.5rem); letter-spacing: -.045em; line-height: .95; }
-.mail { display: inline-block; margin: 2rem 0 1.5rem; font-size: clamp(1.2rem, 2.8vw, 2rem); font-weight: 600; overflow-wrap: anywhere; }
+.reach { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; margin: 2rem 0 1.5rem; }
+.reach button { min-width: 6rem; min-height: 42px; padding: .4rem .95rem; border: 2px solid var(--ink); border-radius: 4px; background: transparent; font-weight: 600; transition: background-color .15s; }
+.reach button:hover { background: #fff; }
+/* Plain text, because browsers don't let a selection start inside a link. */
+.reach a { font-weight: 600; }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.mail { font-size: clamp(1.2rem, 2.8vw, 2rem); font-weight: 600; overflow-wrap: anywhere; }
 .tools { max-width: 60ch; margin-top: 2.5rem; }
 
 @media (max-width: 960px) {

@@ -248,6 +248,12 @@ function startYard({ canvas, button, links }) {
     return target;
   });
 
+  // The truck can be turned by dragging the truck, not the empty yard around it: people select text there.
+  const reach = new THREE.Mesh(new THREE.BoxGeometry(6.7, 3.1, 2.5));
+  reach.position.set(0.3, 0.75, 0);
+  reach.visible = false;
+  whole.add(reach);
+
   /* Layout is measured only when it changes, never inside the frame loop. */
   let width = 0, height = 0, rect = null;
   const heroBox = document.getElementById('hero'), space = heroBox.querySelector('.yard-space');
@@ -329,10 +335,12 @@ function startYard({ canvas, button, links }) {
     }
   });
   canvas.addEventListener('pointerdown', (event) => {
-    pressed = { x: event.clientX, moved: 0 };
     place(event);
+    if (event.button || (pick() < 0 && !onTruck())) return;
+    pressed = { x: event.clientX, moved: 0 };
     if (event.pointerType === 'mouse') canvas.setPointerCapture(event.pointerId);
   });
+  canvas.addEventListener('mousedown', (event) => { if (pressed) event.preventDefault(); }); // turning the truck selects nothing
   const release = () => { pressed = null; canvas.classList.remove('dragging'); };
   canvas.addEventListener('pointerup', (event) => {
     const tapped = pressed && pressed.moved <= 6;
@@ -402,6 +410,11 @@ function startYard({ canvas, button, links }) {
     if (hot >= 0 && aboard.includes(targets[hot]) && ray.intersectObject(targets[hot]).length) return hot; // it keeps the cursor until the cursor leaves it
     const hit = ray.intersectObjects(aboard)[0];
     return hit ? hit.object.userData.n : -1;
+  }
+
+  function onTruck() {
+    ray.setFromCamera(pointer, camera);
+    return ray.intersectObject(reach).length > 0;
   }
 
   let clock = 0, began = 0.5;
@@ -528,6 +541,7 @@ function startYard({ canvas, button, links }) {
     if (probe && !pressed) {
       const n = pick();
       if (n !== next) { next = n; waited = 0; }
+      canvas.classList.toggle('on-truck', onTruck());
       probe = false;
     }
     // Crossing a box on the way to another one doesn't lift it.

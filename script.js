@@ -50,6 +50,26 @@
   }
 })();
 
+/* ---------- Copy the email address ---------- */
+
+(function () {
+  const button = document.getElementById('copy-mail'), said = document.getElementById('copy-said'), mail = document.querySelector('.mail');
+  let back = 0;
+  button.hidden = false;
+  button.addEventListener('click', async () => {
+    let copied = true;
+    try { await navigator.clipboard.writeText(mail.textContent); } catch {
+      // Not allowed here: select the address and ask the browser to copy that.
+      getSelection().selectAllChildren(mail);
+      copied = document.execCommand('copy');
+    }
+    button.textContent = copied ? 'Copied' : 'Press Ctrl+C';
+    said.textContent = copied ? 'Email address copied' : 'The address is selected. Press Ctrl+C to copy it.';
+    clearTimeout(back);
+    back = setTimeout(() => { button.textContent = 'Copy'; said.textContent = ''; }, 2500);
+  });
+})();
+
 /* ---------- Dropdowns glide open and shut ---------- */
 
 // Pressing again halfway turns them around from where they are.
