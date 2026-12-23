@@ -15,13 +15,13 @@ const NOTES = [
   { name: 'AI-Data-Analyst', at: 'README', about: 'logiquery sql query database data analyst agent question english postgresql postgres fastapi python safe secure security checked check trust guard llm web',
     say: 'LogiQuery turns a plain English question into SQL, then shows the answer, the table and the query behind it. Nothing the AI writes is trusted.',
     points: ['Each query is checked, limited to reading, capped and timed out.', 'It runs as a database user that can’t write.', 'On 20 held-out questions, accuracy rose from 25% with table names alone to 100% with the full agent.'],
-    challenged: 'Twenty questions is a small test. On 30 harder ones it averages 74%, and the data is synthetic.' },
+    challenged: 'Twenty questions is a small test. On 30 harder ones it averages 74%, and the data is synthetic. A small open model I fine-tuned on a laptop reached 85% on the first twenty.' },
   { name: 'tribit-connect', at: 'README', about: 'tribit speaker bluetooth protocol reverse engineer engineered engineering windows app widget c++ cpp eq equalizer audio sound music hardware',
     say: 'I reverse-engineered the Bluetooth protocol of a Tribit speaker, then built a Windows app and widget around it.',
     points: ['Nine EQ bands you can change while music plays.', 'Your own curves can be saved to the speaker’s EQ button.', 'The Windows app is written in C++.'],
     challenged: 'It is made for one speaker, the XSound Plus 2.' },
   { name: 'Bandwave', at: 'README', about: 'bandwave sony earbuds headphones bluetooth windows app widget noise cancelling battery eq audio sound music',
-    say: 'Bandwave is a Windows 11 app and widget that controls Sony earbuds without your phone.',
+    say: 'Bandwave is a Windows 11 app and widget that controls Sony earbuds and headphones without your phone.',
     points: ['Shows the left, right and case batteries.', 'Switches noise cancelling and ambient sound.', 'Shapes the sound with your own EQs.'],
     challenged: 'It started with one model, the WF-C710N. Other Sony devices may be listed as not supported yet.' },
   { name: 'Presentation-Helper', at: 'README', about: 'presenterai presenter presentation copilot assistant documents local private privacy search typescript electron sqlite windows desktop overlay llm',
@@ -30,11 +30,24 @@ const NOTES = [
     challenged: 'On this page the answers were written in advance. The desktop app writes them with an OpenAI model.' },
   { name: 'Web projects', at: 'Lexora, SnapBot and SafeGuard', about: 'web website full stack fullstack lexora snapbot safeguard react next.js nextjs node.js nodejs express mongodb supabase chatbot students notes college mobile native frontend backend',
     say: 'I’ve built several full-stack web apps.',
-    points: ['Lexora: a moderated library where college students share notes and past papers.', 'SnapBot: a website chatbot that answers from an organization’s own content and cites its sources.', 'SafeGuard: a personal safety project with a React dashboard and a React Native app.'],
+    points: ['Lexora: a moderated library where college students share notes and past papers.', 'SnapBot: an open-source chatbot that answers visitors from your own pages and files.', 'SafeGuard: a personal safety project with a React dashboard and a React Native app.'],
     challenged: 'SafeGuard is a learning project, not a real emergency service.' },
 ];
-// Questions about the person rather than a project, matched by phrase.
+// The example questions, answered from a made-up quarterly review. Then questions about the person rather than a project.
+// All matched by phrase.
 const ABOUT = [
+  { ask: /\bthis quarter\b/i, name: 'Quarterly review.pptx', at: 'Slide 3',
+    say: 'It was a good quarter. Revenue grew 12%, and most of that came from customers who renewed early.',
+    points: ['Renewals reached 91%, up from 86%.', 'The new plan brought in a third of the growth.', 'Support tickets fell, even with more customers.'],
+    challenged: 'Some renewals came early, so expect slower growth next quarter.' },
+  { ask: /\bcosts?\b.*\b(up|higher|rise|rose|increase)/i, name: 'Quarterly review.pptx', at: 'Slide 7',
+    say: 'Costs rose 6%, mainly because we moved to a second warehouse a month earlier than planned.',
+    points: ['The move was a one-off cost.', 'Delivery time fell from four days to two.', 'Without the move, costs were flat.'],
+    challenged: 'Rent for the second site stays in the budget, and faster delivery has to earn it back.' },
+  { ask: /\bnext steps?\b/i, name: 'Quarterly review.pptx', at: 'Slide 11',
+    say: 'There are three: finish the warehouse move, open the new plan to everyone, and review prices in spring.',
+    points: ['The move finishes this month.', 'The new plan opens to all customers after that.', 'The price review needs a decision from this group.'],
+    challenged: 'If the move slips, the new plan slips with it.' },
   { ask: /\b(contact|reach|e-?mail|hire|hiring|available|availability|freelance|internship|job|cv|resume)\b|\bget in touch\b/i,
     say: 'The best way to reach me is email: kanutomer2008@gmail.com.',
     points: ['You can also find me on LinkedIn, at linkedin.com/in/kanu-tomer.', 'My code is on GitHub, at github.com/KanuTomer.', 'All three are linked at the bottom of this page.'],
@@ -56,7 +69,7 @@ const ABOUT = [
     points: ['AI and data: PyTorch, FastAPI and PostgreSQL.', 'Web: React, Node.js and Supabase.', 'Shipping: Docker and GitHub Actions.'],
     challenged: 'Every project here links to its code, so you can judge for yourself.' },
 ];
-const NONE = { say: 'None of the notes on this page cover that.', points: ['Try a tool, such as Bluetooth, React or PyTorch.', 'Try a topic, such as security or logistics.', 'Try a project name.'], challenged: 'Email me and I’ll answer it myself.' };
+const NONE = { say: 'None of the notes on this page cover that.', points: ['Try one of the questions above.', 'Try a topic, such as logistics or audio.', 'Try a project name.'], challenged: 'Email me and I’ll answer it myself.' };
 const FILLER = new Set('a an and any are as at be been by can could did do does ever for from had has have he his how i in into is it its kanu kind know made make me my of on or project projects she show tell that the their them there they this to use used uses using was were what when where which who why will with work worked working would you your about built build'.split(' '));
 
 const wordsOf = (text) => text.toLowerCase().match(/[a-z0-9+#]+(?:\.js)?/g) || [];
@@ -77,7 +90,7 @@ function findNotes(question) {
   const fire = (kind, value) => listeners[kind].forEach((callback) => callback(value));
   const nothing = () => () => {};
   const wait = (ms) => new Promise((done) => setTimeout(done, ms));
-  const SAMPLES = ['Have you worked with Bluetooth?', 'What was your dissertation about?', 'Is it safe to let AI write SQL?'];
+  const SAMPLES = ['How did we do this quarter?', 'Why did costs go up?', 'What are the next steps?'];
   let operation = 0, heard = 0, cancelled = false;
   // The window keeps its size while an answer is on its way, then moves once to fit it.
   let holding = false, height = 0;
@@ -109,7 +122,7 @@ function findNotes(question) {
     setTimeout(() => { holding = false; sendHeight(); }, 150);
     if (cancelled) return { ok: false, error: { code: 'cancelled', message: 'Cancelled.', retryable: true } };
     const about = ABOUT.find((note) => note.ask.test(question));
-    const found = about ? [{ ...about, name: 'This page', at: 'Portfolio' }] : findNotes(question), best = found[0] || NONE;
+    const found = about ? [{ name: 'This page', at: 'Portfolio', ...about }] : findNotes(question), best = found[0] || NONE;
     return { ok: true, response: {
       responseStyle: 'presenter', category: 'QUESTION', support: found.length ? 'document-supported' : 'unsupported-project-claim', evidenceIssue: 'none',
       say: best.say, keyPoints: best.points, ifChallenged: best.challenged,

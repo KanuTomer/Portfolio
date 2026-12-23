@@ -13,7 +13,7 @@
   <meta property="og:title" content="Kanu Tomer: software that delivers">
   <meta property="og:description" content="Full-stack developer working in AI and route optimization. Projects include neural truck routing, an AI data analyst, and Windows apps for audio gear.">
   <meta property="og:url" content="https://kanutomer.github.io/Portfolio/">
-  <meta property="og:image" content="https://kanutomer.github.io/Portfolio/images/preview.jpg?v=1.5.0">
+  <meta property="og:image" content="https://kanutomer.github.io/Portfolio/images/preview.jpg?v=1.6.0">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="A truck loaded with colorful containers, each named after one of Kanu Tomer’s projects">
@@ -22,13 +22,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
-  <link rel="stylesheet" href="styles.css?v=1.5.0">
+  <link rel="stylesheet" href="styles.css?v=1.6.0">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" integrity="sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu" crossorigin="anonymous" defer></script>
-  <script src="truck.js?v=1.5.0" defer></script>
-  <script src="demos.js?v=1.5.0" defer></script>
-  <script src="routing.js?v=1.5.0" defer></script>
-  <script src="game.js?v=1.5.0" defer></script>
-  <script src="script.js?v=1.5.0" defer></script>
+  <script src="truck.js?v=1.6.0" defer></script>
+  <script src="demos.js?v=1.6.0" defer></script>
+  <script src="routing.js?v=1.6.0" defer></script>
+  <script src="game.js?v=1.6.0" defer></script>
+  <script src="script.js?v=1.6.0" defer></script>
 </head>
 <body>
   <a class="skip" href="#neural">Skip to projects</a>
@@ -82,7 +82,7 @@
           <p class="status" id="demo-status"><span class="status-dot" aria-hidden="true"></span><span class="status-text">Live demo on Hugging Face</span></p>
         </div>
       </div>
-      <div class="app game" id="game-app" data-network="apps/routing/network.js?v=1.5.0">
+      <div class="app game" id="game-app" data-network="apps/routing/network.js?v=1.6.0">
         <div class="app-bar">
           <p data-part="status" role="status"></p>
           <div class="chips">
@@ -136,19 +136,19 @@
                 <tr><th scope="row">Clarke-Wright savings</th><td>11,095</td><td>0.02 s</td></tr>
               </tbody>
             </table>
-            <p>Shorter is better. When orders can’t be split, it does no better than the genetic algorithms. Built with Python, PyTorch and Docker.</p>
+            <p>Shorter is better. When orders can’t be split, it does no better than the genetic algorithms. An optional mode adds real loading rules, such as weight limits, unloading order and fragile boxes. Built with Python, PyTorch and Docker.</p>
           </details>
         </div>
       </div>
       <div class="app" id="routing-app">
         <div class="app-bar">
           <div class="chips" role="group" aria-label="Solver">
-            <button type="button" data-src="apps/routing/network.html?v=1.5.0" aria-pressed="true">Neural network</button>
-            <button type="button" data-src="apps/routing/proposed.html?v=1.5.0" aria-pressed="false">My dissertation’s algorithm</button>
-            <button type="button" data-src="apps/routing/savings.html?v=1.5.0" aria-pressed="false">Clarke-Wright savings</button>
+            <button type="button" data-src="apps/routing/network.html?v=1.6.0" aria-pressed="true">Neural network</button>
+            <button type="button" data-src="apps/routing/proposed.html?v=1.6.0" aria-pressed="false">My dissertation’s algorithm</button>
+            <button type="button" data-src="apps/routing/savings.html?v=1.6.0" aria-pressed="false">Clarke-Wright savings</button>
           </div>
         </div>
-        <div class="scaled" data-width="860" data-height="600" data-narrow="300"><iframe src="apps/routing/network.html?v=1.5.0" title="Routes and loaded trucks in 3D" loading="lazy"></iframe></div>
+        <div class="scaled" data-width="860" data-height="600" data-narrow="300"><iframe src="apps/routing/network.html?v=1.6.0" title="Routes and loaded trucks in 3D" loading="lazy"></iframe></div>
       </div>
     </section>
     </div>
@@ -169,7 +169,7 @@
           </p>
           <details>
             <summary>How accurate is it?</summary>
-            <p>It got all 20 held-out test questions right, up from 25% when it saw only table names. On a second set of 30 harder questions, it averages 74%. The data is synthetic. Built with Python, FastAPI, React and PostgreSQL.</p>
+            <p>It got all 20 held-out test questions right, up from 25% when it saw only table names. On a second set of 30 harder questions, it averages 74%. I also fine-tuned a small open model on a laptop, which took it from 48% to 85% on the first set. The data is synthetic. Built with Python, FastAPI, React and PostgreSQL.</p>
           </details>
         </div>
       </div>
@@ -185,10 +185,10 @@
       <div class="copy">
         <div>
           <h2>Bandwave</h2>
-          <p class="lede">A Windows 11 app and widget that controls Sony earbuds without your phone.</p>
+          <p class="lede">A Windows 11 app and widget that controls Sony earbuds and headphones without your phone.</p>
         </div>
         <div>
-          <p>Check the batteries, switch noise cancelling and shape the sound with your own EQs. The lines on screen move with your music. Built with C++, WinUI 3 and DirectX.</p>
+          <p>Check the batteries, switch noise cancelling and shape the sound with your own EQs, on several devices at once. The lines on screen move with your music. Built with C++, WinUI 3 and DirectX.</p>
           <p class="links">
             <a class="button" href="https://github.com/KanuTomer/Bandwave/releases/latest">Get the app</a>
             <a href="https://github.com/KanuTomer/Bandwave">Read the code</a>
@@ -197,10 +197,9 @@
       </div>
       <div class="app" id="bandwave-app">
         <div class="app-bar">
-          <p>Rebuilt for the browser from the app’s own code. The earbuds are simulated.</p>
           <button type="button" class="play" id="eq-play">Play music</button>
         </div>
-        <div class="scaled" data-width="1060" data-height="700" data-narrow="340"><iframe src="apps/bandwave/index.html?v=1.5.0" title="Bandwave" loading="lazy"></iframe></div>
+        <div class="scaled" data-width="1060" data-height="700" data-narrow="340"><iframe src="apps/bandwave/index.html?v=1.6.0" title="Bandwave" loading="lazy"></iframe></div>
       </div>
     </section>
     </div>
@@ -229,15 +228,14 @@
       <div class="app" id="presenter-app">
         <div class="app-bar">
           <div class="chips" role="group" aria-label="Example questions">
-            <button type="button">Have you worked with Bluetooth?</button>
-            <button type="button">What was your dissertation about?</button>
-            <button type="button">Is it safe to let AI write SQL?</button>
+            <button type="button">How did we do this quarter?</button>
+            <button type="button">Why did costs go up?</button>
+            <button type="button">What are the next steps?</button>
           </div>
         </div>
         <div class="desk">
-          <div class="scaled"><iframe src="apps/presenter/index.html?view=presenter&v=1.5.0" title="PresenterAI" loading="lazy"></iframe></div>
+          <div class="scaled"><iframe src="apps/presenter/index.html?view=presenter&v=1.6.0" title="PresenterAI" loading="lazy"></iframe></div>
         </div>
-        <p class="small">This is the app’s own window. The answers here were written in advance, and nothing you type is sent anywhere.</p>
       </div>
     </section>
     </div>
@@ -256,7 +254,7 @@
         <article class="crate c-tribit" id="tribit" style="--bg:#fff">
           <svg class="art" viewBox="0 0 480 270" role="img" aria-label="A Tribit speaker and its nine EQ bands" stroke="#1A1433" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><rect width="480" height="270" fill="#4CC9FF" stroke="none"/><path d="M0 214H480V270H0z" fill="#FFC928" stroke="none"/><path d="M0 214H480"/><rect x="190" y="30" width="272" height="124" rx="6" fill="#fff"/><g stroke="#C9C3E6" stroke-width="2"><path d="M214 46V138"/><path d="M242 46V138"/><path d="M270 46V138"/><path d="M298 46V138"/><path d="M326 46V138"/><path d="M354 46V138"/><path d="M382 46V138"/><path d="M410 46V138"/><path d="M438 46V138"/></g><path d="M214,78C228 78 228 62 242 62C256 62 256 84 270 84C284 84 284 108 298 108C312 108 312 96 326 96C340 96 340 70 354 70C368 70 368 58 382 58C396 58 396 80 410 80C424 80 424 100 438 100" fill="none" stroke="#E4007C" stroke-width="5"/><circle cx="214" cy="78" r="6" fill="#fff"/><circle cx="242" cy="62" r="6" fill="#fff"/><circle cx="270" cy="84" r="6" fill="#fff"/><circle cx="298" cy="108" r="6" fill="#fff"/><circle cx="326" cy="96" r="6" fill="#fff"/><circle cx="354" cy="70" r="6" fill="#fff"/><circle cx="382" cy="58" r="6" fill="#fff"/><circle cx="410" cy="80" r="6" fill="#fff"/><circle cx="438" cy="100" r="6" fill="#fff"/><g class="nod"><rect x="42" y="116" width="250" height="104" rx="46" fill="#1A1433"/><g fill="none" stroke="#5B4FA0" stroke-width="2.5"><path d="M70 142H264" stroke-dasharray="1 9"/><path d="M66 159H268" stroke-dasharray="1 9"/><path d="M70 176H264" stroke-dasharray="1 9"/><path d="M66 193H268" stroke-dasharray="1 9"/></g><rect x="126" y="155" width="82" height="26" rx="4" fill="#5B21D6" stroke="none"/><text x="167" y="174" text-anchor="middle" fill="#fff" stroke="none" font-family="Archivo, sans-serif" font-size="17" font-weight="800">TRIBIT</text><rect x="116" y="107" width="102" height="13" rx="6" fill="#FF4B1F"/></g></svg>
           <h3>Tribit Connect</h3>
-          <p>A Windows app and widget that controls a Tribit speaker over a Bluetooth protocol I reverse-engineered.</p>
+          <p>A Windows app and widget with a live nine-band EQ for a Tribit speaker, over a Bluetooth protocol I reverse-engineered.</p>
           <p class="links"><a href="https://github.com/KanuTomer/tribit-connect/releases/latest">Get the app</a><a href="https://github.com/KanuTomer/tribit-connect">Code</a></p>
         </article>
         <article class="crate c-safeguard" id="safeguard" style="--bg:#FF9A3D">
@@ -268,14 +266,14 @@
         <article class="crate c-lexora" id="lexora" style="--bg:#FF9CCB">
           <svg class="art" viewBox="0 0 480 270" role="img" aria-label="Lexora: a page of notes passing from one student’s window to a shared shelf" stroke="#1A1433" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><rect width="480" height="270" fill="#5B21D6" stroke="none"/><path d="M30 150l24 48h-10.799999999999999l20.400000000000002 38.4h-12l19.2 36h-81.60000000000001l19.2-36h-12l20.400000000000002-38.4h-10.799999999999999z" fill="#4A17B5" stroke="none"/><path d="M95 180l18 36h-8.1l15.3 28.8h-9l14.4 27h-61.2l14.4-27h-9l15.3-28.8h-8.1z" fill="#4A17B5" stroke="none"/><path d="M160 135l27 54h-12.15l22.950000000000003 43.2h-13.5l21.6 40.5h-91.80000000000001l21.6-40.5h-13.5l22.950000000000003-43.2h-12.15z" fill="#4A17B5" stroke="none"/><path d="M300 170l20 40h-9l17 32h-10l16 30h-68l16-30h-10l17-32h-9z" fill="#4A17B5" stroke="none"/><path d="M370 130l28 56h-12.6l23.8 44.800000000000004h-14l22.400000000000002 42h-95.2l22.400000000000002-42h-14l23.8-44.800000000000004h-12.6z" fill="#4A17B5" stroke="none"/><path d="M440 160l22 44h-9.9l18.700000000000003 35.2h-11l17.6 33h-74.80000000000001l17.6-33h-11l18.700000000000003-35.2h-9.9z" fill="#4A17B5" stroke="none"/><text x="30" y="62" font-size="40" fill="#FFFFFF" stroke="none" font-weight="800" letter-spacing="-1.5">lexora.</text><rect x="30" y="118" width="150" height="112" rx="4" fill="#FFFFFF"/><path d="M30 122a4 4 0 0 1 4-4h142a4 4 0 0 1 4 4v18h-150z" fill="#FF9CCB"/><rect x="300" y="76" width="150" height="112" rx="4" fill="#FFFFFF"/><path d="M300 80a4 4 0 0 1 4-4h142a4 4 0 0 1 4 4v18h-150z" fill="#FFC928"/><rect x="46" y="156" width="92" height="8" rx="4" fill="#1A1433" stroke="none"/><rect x="46" y="174" width="112" height="8" rx="4" fill="#CFC8E6" stroke="none"/><rect x="46" y="190" width="80" height="8" rx="4" fill="#CFC8E6" stroke="none"/><rect x="46" y="206" width="100" height="8" rx="4" fill="#CFC8E6" stroke="none"/><rect x="326" y="120" width="20" height="60" fill="#E4007C"/><rect x="346" y="128" width="16" height="52" fill="#4CC9FF"/><rect x="362" y="116" width="22" height="64" fill="#00805A"/><rect x="384" y="124" width="16" height="56" fill="#FF4B1F"/><rect x="400" y="120" width="20" height="60" fill="#5B21D6"/><path d="M316 180h118"/><path d="M190 150C215 100 250 92 286 110" fill="none" stroke="#FFC928" stroke-width="4" stroke-dasharray="2 11"/><g class="pass"><path d="M214 92h38l12 12v46h-50z" fill="#FFFFFF"/><path d="M252 92v12h12" fill="none"/><rect x="222" y="114" width="30" height="6" rx="3" fill="#E4007C" stroke="none"/><rect x="222" y="126" width="34" height="6" rx="3" fill="#CFC8E6" stroke="none"/><rect x="222" y="137" width="24" height="6" rx="3" fill="#CFC8E6" stroke="none"/></g></svg>
           <h3>Lexora</h3>
-          <p>A moderated library where college students share notes and past papers.</p>
+          <p>A moderated library where college students share, search and rate notes and past papers.</p>
           <p class="links"><a href="https://lexora-liard.vercel.app">Open</a><a href="https://github.com/KanuTomer/Lexora">Code</a></p>
         </article>
         <article class="crate c-snapbot" id="snapbot" style="--bg:#00805A;--fg:#fff">
           <svg class="art" viewBox="0 0 480 270" role="img" aria-label="SnapBot: a website chat answering a question and citing two sources" stroke="#1A1433" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><rect width="480" height="270" fill="#B8F0D8" stroke="none"/><rect x="24" y="22" width="432" height="260" rx="6" fill="#FFFFFF"/><path d="M24 28a6 6 0 0 1 6-6h420a6 6 0 0 1 6 6v40H24z" fill="#FFC928"/><text x="92" y="53" font-size="19" fill="#1A1433" stroke="none" font-weight="800">SnapBot</text><g class="nod"><path d="M58 40v-6h-7" fill="none"/><rect x="42" y="40" width="32" height="20" rx="4" fill="#FFFFFF"/><path class="eyes" d="M52 48v4M64 48v4"/><path d="M37 48v4M79 48v4"/></g><path d="M246 78h186v42h-172l-14 12z" transform="matrix(-1 0 0 1 678 0)" fill="#4CC9FF"/><text x="262" y="105" font-size="16" fill="#1A1433" stroke="none" font-weight="600">Do you ship to Pune?</text><path d="M48 146h286v86H62l-14 13z" fill="#00805A"/><rect x="66" y="163" width="236" height="8" rx="4" fill="#FFFFFF" stroke="none"/><rect x="66" y="180" width="206" height="8" rx="4" fill="#FFFFFF" stroke="none"/><rect x="66" y="197" width="120" height="8" rx="4" fill="#FFFFFF" stroke="none"/><rect x="212" y="192" width="22" height="22" rx="3" fill="#FFC928"/><text x="223" y="208" font-size="14" fill="#1A1433" stroke="none" text-anchor="middle" font-weight="800">1</text><rect x="240" y="192" width="22" height="22" rx="3" fill="#FFC928"/><text x="251" y="208" font-size="14" fill="#1A1433" stroke="none" text-anchor="middle" font-weight="800">2</text></svg>
           <h3>SnapBot</h3>
-          <p>A website chatbot that answers from an organization’s own content and cites its sources.</p>
-          <p class="links"><a href="https://shunyity-chatbot-pilot.vercel.app">Open</a><a href="https://github.com/KanuTomer/Snapbot-Chatbot">Code</a></p>
+          <p>An open-source chatbot you host yourself. It answers visitors from your own pages and files, and links its sources.</p>
+          <p class="links"><a href="https://github.com/KanuTomer/Snapbot-Chatbot">Code</a></p>
         </article>
         <article class="crate c-parliament" id="parliament" style="--bg:#FFC928">
           <svg class="art" viewBox="0 0 900 270" role="img" aria-label="Seats of a parliament turned into rows of a table" stroke="#1A1433" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><rect width="900" height="270" fill="#1A1433" stroke="none"/><circle cx="143" cy="250" r="8.5" fill="#FF4B1F" stroke-width="2.5"/><circle cx="118" cy="250" r="8.5" fill="#FF4B1F" stroke-width="2.5"/><circle cx="93" cy="250" r="8.5" fill="#FF4B1F" stroke-width="2.5"/><circle cx="68" cy="250" r="8.5" fill="#FF4B1F" stroke-width="2.5"/><circle cx="43" cy="250" r="8.5" fill="#FF4B1F" stroke-width="2.5"/><circle cx="18" cy="250" r="8.5" fill="#FF4B1F" stroke-width="2.5"/><circle cx="19.2" cy="227.3" r="8.5" fill="#FF4B1F" stroke-width="2.5"/><circle cx="44.4" cy="226.9" r="8.5" fill="#FF4B1F" stroke-width="2.5"/><circle cx="69.6" cy="227.3" r="8.5" fill="#FF4B1F" stroke-width="2.5"/><circle cx="94.9" cy="226.6" r="8.5" fill="#FF4B1F" stroke-width="2.5"/><circle cx="120.2" cy="227.2" r="8.5" fill="#FF4B1F" stroke-width="2.5"/><circle cx="22.7" cy="204.9" r="8.5" fill="#FF4B1F" stroke-width="2.5"/><circle cx="145.7" cy="228" r="8.5" fill="#FF4B1F" stroke-width="2.5"/><circle cx="48.6" cy="204.1" r="8.5" fill="#FF4B1F" stroke-width="2.5"/><circle cx="74.2" cy="204.9" r="8.5" fill="#FF4B1F" stroke-width="2.5"/><circle cx="28.6" cy="182.9" r="8.5" fill="#FF4B1F" stroke-width="2.5"/><circle cx="100.7" cy="203.9" r="8.5" fill="#FF4B1F" stroke-width="2.5"/><circle cx="55.5" cy="181.9" r="8.5" fill="#FF4B1F" stroke-width="2.5"/><circle cx="126.9" cy="205.2" r="8.5" fill="#FF4B1F" stroke-width="2.5"/><circle cx="81.8" cy="183.5" r="8.5" fill="#FF4B1F" stroke-width="2.5"/><circle cx="36.8" cy="161.7" r="8.5" fill="#FF4B1F" stroke-width="2.5"/><circle cx="153.5" cy="207.2" r="8.5" fill="#FF4B1F" stroke-width="2.5"/><circle cx="65" cy="160.8" r="8.5" fill="#FF4B1F" stroke-width="2.5"/><circle cx="110.1" cy="182.4" r="8.5" fill="#FF4B1F" stroke-width="2.5"/><circle cx="47.1" cy="141.5" r="8.5" fill="#FF4B1F" stroke-width="2.5"/><circle cx="92.3" cy="163.2" r="8.5" fill="#FF4B1F" stroke-width="2.5"/><circle cx="137.7" cy="185" r="8.5" fill="#FF4B1F" stroke-width="2.5"/><circle cx="77" cy="140.9" r="8.5" fill="#FF4B1F" stroke-width="2.5"/><circle cx="59.4" cy="122.5" r="8.5" fill="#FF4B1F" stroke-width="2.5"/><circle cx="122.9" cy="162.8" r="8.5" fill="#FF4B1F" stroke-width="2.5"/><circle cx="105.5" cy="144.6" r="8.5" fill="#FF4B1F" stroke-width="2.5"/><circle cx="166.1" cy="189" r="8.5" fill="#FF4B1F" stroke-width="2.5"/><circle cx="91.3" cy="122.7" r="8.5" fill="#FF4B1F" stroke-width="2.5"/><circle cx="73.7" cy="104.8" r="8.5" fill="#FF4B1F" stroke-width="2.5"/><circle cx="152.3" cy="167.3" r="8.5" fill="#FF4B1F" stroke-width="2.5"/><circle cx="121" cy="128" r="8.5" fill="#FF4B1F" stroke-width="2.5"/><circle cx="138.8" cy="145.5" r="8.5" fill="#FF4B1F" stroke-width="2.5"/><circle cx="89.8" cy="88.7" r="8.5" fill="#FF4B1F" stroke-width="2.5"/><circle cx="107.7" cy="106.3" r="8.5" fill="#FF4B1F" stroke-width="2.5"/><circle cx="107.5" cy="74.4" r="8.5" fill="#FF4B1F" stroke-width="2.5"/><circle cx="138.7" cy="113.6" r="8.5" fill="#FF4B1F" stroke-width="2.5"/><circle cx="182.7" cy="174.3" r="8.5" fill="#FF4B1F" stroke-width="2.5"/><circle cx="125.9" cy="92" r="8.5" fill="#FF4B1F" stroke-width="2.5"/><circle cx="170" cy="152.7" r="8.5" fill="#FF4B1F" stroke-width="2.5"/><circle cx="157.3" cy="131.1" r="8.5" fill="#FF4B1F" stroke-width="2.5"/><circle cx="126.5" cy="62.1" r="8.5" fill="#FFFFFF" stroke-width="2.5"/><circle cx="145.8" cy="80" r="8.5" fill="#FFFFFF" stroke-width="2.5"/><circle cx="158.2" cy="101.7" r="8.5" fill="#FFFFFF" stroke-width="2.5"/><circle cx="146.7" cy="51.8" r="8.5" fill="#FFFFFF" stroke-width="2.5"/><circle cx="178" cy="120" r="8.5" fill="#FFFFFF" stroke-width="2.5"/><circle cx="190.2" cy="141.9" r="8.5" fill="#FFFFFF" stroke-width="2.5"/><circle cx="202.4" cy="164" r="8.5" fill="#FFFFFF" stroke-width="2.5"/><circle cx="166.9" cy="70.5" r="8.5" fill="#FFFFFF" stroke-width="2.5"/><circle cx="179.1" cy="92.6" r="8.5" fill="#FFFFFF" stroke-width="2.5"/><circle cx="167.9" cy="43.6" r="8.5" fill="#FFFFFF" stroke-width="2.5"/><circle cx="200.1" cy="112.3" r="8.5" fill="#FFFFFF" stroke-width="2.5"/><circle cx="189.1" cy="63.6" r="8.5" fill="#FFFFFF" stroke-width="2.5"/><circle cx="189.9" cy="37.7" r="8.5" fill="#FFFFFF" stroke-width="2.5"/><circle cx="201" cy="86.5" r="8.5" fill="#FFFFFF" stroke-width="2.5"/><circle cx="212.2" cy="135.2" r="8.5" fill="#FFFFFF" stroke-width="2.5"/><circle cx="223.9" cy="158.7" r="8.5" fill="#FFFFFF" stroke-width="2.5"/><circle cx="211.9" cy="59.4" r="8.5" fill="#FFFFFF" stroke-width="2.5"/><circle cx="212.3" cy="34.2" r="8.5" fill="#FFFFFF" stroke-width="2.5"/><circle cx="223.3" cy="108.5" r="8.5" fill="#FFFFFF" stroke-width="2.5"/><circle cx="223.6" cy="83.4" r="8.5" fill="#FFFFFF" stroke-width="2.5"/><circle cx="235" cy="33" r="8.5" fill="#FFFFFF" stroke-width="2.5"/><circle cx="235" cy="133" r="8.5" fill="#00805A" stroke-width="2.5"/><circle cx="235" cy="58" r="8.5" fill="#00805A" stroke-width="2.5"/><circle cx="246.4" cy="83.4" r="8.5" fill="#00805A" stroke-width="2.5"/><circle cx="246.7" cy="108.5" r="8.5" fill="#00805A" stroke-width="2.5"/><circle cx="257.7" cy="34.2" r="8.5" fill="#00805A" stroke-width="2.5"/><circle cx="246.1" cy="158.7" r="8.5" fill="#00805A" stroke-width="2.5"/><circle cx="258.1" cy="59.4" r="8.5" fill="#00805A" stroke-width="2.5"/><circle cx="257.8" cy="135.2" r="8.5" fill="#00805A" stroke-width="2.5"/><circle cx="269" cy="86.5" r="8.5" fill="#00805A" stroke-width="2.5"/><circle cx="280.1" cy="37.7" r="8.5" fill="#00805A" stroke-width="2.5"/><circle cx="280.9" cy="63.6" r="8.5" fill="#00805A" stroke-width="2.5"/><circle cx="269.9" cy="112.3" r="8.5" fill="#00805A" stroke-width="2.5"/><circle cx="302.1" cy="43.6" r="8.5" fill="#00805A" stroke-width="2.5"/><circle cx="290.9" cy="92.6" r="8.5" fill="#00805A" stroke-width="2.5"/><circle cx="267.6" cy="164" r="8.5" fill="#00805A" stroke-width="2.5"/><circle cx="303.1" cy="70.5" r="8.5" fill="#00805A" stroke-width="2.5"/><circle cx="279.8" cy="141.9" r="8.5" fill="#00805A" stroke-width="2.5"/><circle cx="292" cy="120" r="8.5" fill="#4CC9FF" stroke-width="2.5"/><circle cx="323.3" cy="51.8" r="8.5" fill="#4CC9FF" stroke-width="2.5"/><circle cx="311.8" cy="101.7" r="8.5" fill="#4CC9FF" stroke-width="2.5"/><circle cx="324.2" cy="80" r="8.5" fill="#4CC9FF" stroke-width="2.5"/><circle cx="343.5" cy="62.1" r="8.5" fill="#4CC9FF" stroke-width="2.5"/><circle cx="312.7" cy="131.1" r="8.5" fill="#4CC9FF" stroke-width="2.5"/><circle cx="300" cy="152.7" r="8.5" fill="#4CC9FF" stroke-width="2.5"/><circle cx="287.3" cy="174.3" r="8.5" fill="#4CC9FF" stroke-width="2.5"/><circle cx="344.1" cy="92" r="8.5" fill="#4CC9FF" stroke-width="2.5"/><circle cx="331.3" cy="113.6" r="8.5" fill="#4CC9FF" stroke-width="2.5"/><circle cx="362.5" cy="74.4" r="8.5" fill="#4CC9FF" stroke-width="2.5"/><circle cx="362.3" cy="106.3" r="8.5" fill="#4CC9FF" stroke-width="2.5"/><circle cx="380.2" cy="88.7" r="8.5" fill="#4CC9FF" stroke-width="2.5"/><circle cx="331.2" cy="145.5" r="8.5" fill="#4CC9FF" stroke-width="2.5"/><circle cx="349" cy="128" r="8.5" fill="#4CC9FF" stroke-width="2.5"/><circle cx="317.7" cy="167.3" r="8.5" fill="#4CC9FF" stroke-width="2.5"/><circle cx="396.3" cy="104.8" r="8.5" fill="#4CC9FF" stroke-width="2.5"/><circle cx="303.9" cy="189" r="8.5" fill="#4CC9FF" stroke-width="2.5"/><circle cx="378.7" cy="122.7" r="8.5" fill="#E4007C" stroke-width="2.5"/><circle cx="364.5" cy="144.6" r="8.5" fill="#E4007C" stroke-width="2.5"/><circle cx="347.1" cy="162.8" r="8.5" fill="#E4007C" stroke-width="2.5"/><circle cx="410.6" cy="122.5" r="8.5" fill="#E4007C" stroke-width="2.5"/><circle cx="393" cy="140.9" r="8.5" fill="#E4007C" stroke-width="2.5"/><circle cx="332.3" cy="185" r="8.5" fill="#E4007C" stroke-width="2.5"/><circle cx="377.7" cy="163.2" r="8.5" fill="#E4007C" stroke-width="2.5"/><circle cx="422.9" cy="141.5" r="8.5" fill="#E4007C" stroke-width="2.5"/><circle cx="359.9" cy="182.4" r="8.5" fill="#E4007C" stroke-width="2.5"/><circle cx="316.5" cy="207.2" r="8.5" fill="#E4007C" stroke-width="2.5"/><circle cx="405" cy="160.8" r="8.5" fill="#E4007C" stroke-width="2.5"/><circle cx="433.2" cy="161.7" r="8.5" fill="#E4007C" stroke-width="2.5"/><circle cx="388.2" cy="183.5" r="8.5" fill="#E4007C" stroke-width="2.5"/><circle cx="343.1" cy="205.2" r="8.5" fill="#E4007C" stroke-width="2.5"/><circle cx="414.5" cy="181.9" r="8.5" fill="#E4007C" stroke-width="2.5"/><circle cx="369.3" cy="203.9" r="8.5" fill="#E4007C" stroke-width="2.5"/><circle cx="441.4" cy="182.9" r="8.5" fill="#E4007C" stroke-width="2.5"/><circle cx="395.8" cy="204.9" r="8.5" fill="#E4007C" stroke-width="2.5"/><circle cx="324.3" cy="228" r="8.5" fill="#5B21D6" stroke-width="2.5"/><circle cx="421.4" cy="204.1" r="8.5" fill="#5B21D6" stroke-width="2.5"/><circle cx="447.3" cy="204.9" r="8.5" fill="#5B21D6" stroke-width="2.5"/><circle cx="349.8" cy="227.2" r="8.5" fill="#5B21D6" stroke-width="2.5"/><circle cx="375.1" cy="226.6" r="8.5" fill="#5B21D6" stroke-width="2.5"/><circle cx="400.4" cy="227.3" r="8.5" fill="#5B21D6" stroke-width="2.5"/><circle cx="425.6" cy="226.9" r="8.5" fill="#5B21D6" stroke-width="2.5"/><circle cx="450.8" cy="227.3" r="8.5" fill="#5B21D6" stroke-width="2.5"/><circle cx="452" cy="250" r="8.5" fill="#5B21D6" stroke-width="2.5"/><circle cx="352" cy="250" r="8.5" fill="#5B21D6" stroke-width="2.5"/><circle cx="377" cy="250" r="8.5" fill="#5B21D6" stroke-width="2.5"/><circle cx="402" cy="250" r="8.5" fill="#5B21D6" stroke-width="2.5"/><circle cx="327" cy="250" r="8.5" fill="#5B21D6" stroke-width="2.5"/><circle cx="427" cy="250" r="8.5" fill="#5B21D6" stroke-width="2.5"/><path d="M206 250v-34h58v34z" fill="#FFC928"/><path d="M486 140h52m-14-14l14 14-14 14" fill="none" stroke="#FFC928" stroke-width="7"/><rect x="570" y="34" width="306" height="212" rx="4" fill="#FFFFFF"/><path d="M570 38a4 4 0 0 1 4-4h298a4 4 0 0 1 4 4v32H570z" fill="#FFC928"/><path d="M570 70h306" stroke-width="2"/><circle cx="592" cy="88" r="7" fill="#FF4B1F" stroke-width="2.5"/><rect x="612" y="84" width="84" height="8" rx="4" fill="#1A1433" stroke="none"/><rect x="726" y="84" width="46" height="8" rx="4" fill="#CFC8E6" stroke="none"/><rect x="804" y="84" width="50" height="8" rx="4" fill="#CFC8E6" stroke="none"/><path d="M570 105h306" stroke-width="2"/><circle cx="592" cy="123" r="7" fill="#FFFFFF" stroke-width="2.5"/><rect x="612" y="119" width="66" height="8" rx="4" fill="#1A1433" stroke="none"/><rect x="726" y="119" width="54" height="8" rx="4" fill="#CFC8E6" stroke="none"/><rect x="804" y="119" width="36" height="8" rx="4" fill="#CFC8E6" stroke="none"/><path d="M570 140h306" stroke-width="2"/><circle cx="592" cy="158" r="7" fill="#00805A" stroke-width="2.5"/><rect x="612" y="154" width="92" height="8" rx="4" fill="#1A1433" stroke="none"/><rect x="726" y="154" width="38" height="8" rx="4" fill="#CFC8E6" stroke="none"/><rect x="804" y="154" width="54" height="8" rx="4" fill="#CFC8E6" stroke="none"/><path d="M570 175h306" stroke-width="2"/><circle cx="592" cy="193" r="7" fill="#4CC9FF" stroke-width="2.5"/><rect x="612" y="189" width="74" height="8" rx="4" fill="#1A1433" stroke="none"/><rect x="726" y="189" width="50" height="8" rx="4" fill="#CFC8E6" stroke="none"/><rect x="804" y="189" width="44" height="8" rx="4" fill="#CFC8E6" stroke="none"/><path d="M570 210h306" stroke-width="2"/><circle cx="592" cy="228" r="7" fill="#E4007C" stroke-width="2.5"/><rect x="612" y="224" width="80" height="8" rx="4" fill="#1A1433" stroke="none"/><rect x="726" y="224" width="42" height="8" rx="4" fill="#CFC8E6" stroke="none"/><rect x="804" y="224" width="48" height="8" rx="4" fill="#CFC8E6" stroke="none"/><rect x="612" y="48" width="52" height="8" rx="4" fill="#1A1433" stroke="none"/><rect x="726" y="48" width="44" height="8" rx="4" fill="#1A1433" stroke="none"/><rect x="804" y="48" width="38" height="8" rx="4" fill="#1A1433" stroke="none"/></svg>

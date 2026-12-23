@@ -90,19 +90,20 @@ button { cursor: pointer; }
 /* One 3D yard behind the whole page. The hero, the hauls and the last section are windows onto it. */
 #yard { position: fixed; inset: var(--bar) 0 0; width: 100%; height: calc(100% - var(--bar)); touch-action: pan-y; cursor: grab; }
 main > section, footer { position: relative; z-index: 1; }
-/* Each project is pinned under the top bar, behind the one before it, for --cover: the time that one takes to scroll
-   away. Its container flies in meanwhile (truck.js). It then stays for --hold, just over one turn of the wheel, so
-   there is always a stop where it fills the screen. After that it scrolls like any page. */
-.stop { --cover: calc(100svh - var(--bar)); --hold: 130px; position: relative; z-index: 1; margin-top: calc(-1 * var(--cover)); pointer-events: none; }
-.stop::after { content: ""; display: block; height: calc(var(--cover) + var(--hold)); }
+/* Projects follow each other down the page with a strip of yard (--gap) in between. As one comes up, its container flies
+   to it (truck.js). It docks under the top bar for --hold: a bit more than one turn of the wheel, so there is always a
+   stop where it fills the screen. truck.js eases it in and out. */
+.stop { --gap: 16svh; --hold: 200px; position: relative; z-index: 1; margin-top: var(--gap); pointer-events: none; }
+.hero + .stop { --gap: 0px; }
+.stop::after { content: ""; display: block; height: var(--hold); }
 .stop > section { position: sticky; top: var(--bar); pointer-events: auto; box-shadow: 0 10px 0 var(--ink); }
 main > .hero { z-index: 7; }
 :root:not(.yard-open, .no-3d) .hero + .stop > section { opacity: 0; } /* it would show behind the headline */
 .stop > .more { box-shadow: none; }
 .curtain { position: fixed; inset: var(--bar) 0 0; z-index: 8; background: var(--yellow); opacity: 0; pointer-events: none; }
 .anchor, .contact { outline: none; }
-.anchor { position: absolute; top: calc(var(--cover) + var(--hold) / 3); }
-.no-3d .stop { --cover: 0px; --hold: 0px; }
+.anchor { position: absolute; top: calc(var(--hold) / 2); }
+.no-3d .stop { --gap: 0px; --hold: 0px; }
 #yard.on-box { cursor: pointer; }
 #yard.dragging { cursor: grabbing; }
 .hero-copy { position: relative; pointer-events: none; }
@@ -160,7 +161,6 @@ td { padding-left: .75rem; white-space: nowrap; }
 .app-bar .play { min-width: 8.5rem; background: #5B21D6; color: #fff; }
 .app-bar .play:hover { background: var(--ink); }
 .chips { display: flex; flex-wrap: wrap; gap: .5rem; }
-.small { padding: .8rem 1.1rem; font-size: .95rem; line-height: 1.45; color: #57506F; }
 /* The routing game */
 .band h3 { font-size: clamp(1.5rem, 2.2vw, 2.1rem); }
 .game [hidden] { display: none; }
@@ -194,7 +194,9 @@ td { padding-left: .75rem; white-space: nowrap; }
 .map .preview path { stroke: var(--ink); stroke-width: 6; stroke-dasharray: 4 16; stroke-linecap: round; pointer-events: none; }
 .map .depot path { fill: var(--ink); stroke: var(--ink); stroke-width: 6; stroke-linejoin: round; }
 .map .depot .door { fill: var(--yellow); }
-.map .depot text { font-size: 28px; }
+/* Its name is on a plate, so the routes that leave it never run through the letters. */
+.map .depot .plate { fill: var(--ink); }
+.map .depot text { font-size: 28px; fill: #fff; }
 .map .tip { pointer-events: none; }
 .map .tip rect { fill: var(--ink); }
 .map .tip text { fill: #fff; font-size: 27px; font-weight: 600; }
@@ -325,7 +327,7 @@ td { padding-left: .75rem; white-space: nowrap; }
 @media (max-width: 760px) {
   .hero { min-height: 0; }
   .yard-space { order: 2; height: clamp(340px, 62vw, 470px); }
-  .stop { --hold: 90px; }
+  .stop { --hold: 140px; }
   .hero-copy { order: 1; }
   .hero-foot { order: 3; margin-top: .5rem; }
   :root { --bar: 104px; }
@@ -369,7 +371,7 @@ td { padding-left: .75rem; white-space: nowrap; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .stop { --cover: 0px !important; --hold: 0px !important; }
+  .stop { --gap: 0px !important; --hold: 0px !important; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }

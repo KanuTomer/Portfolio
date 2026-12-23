@@ -1,4 +1,4 @@
-/* The yard: containers pack themselves into a 3D truck, which then delivers them down the page. When one
+/* The yard: containers pack themselves into a 3D truck, which then delivers them down the page. As one
    project scrolls away, the next container lifts off and flies in with the project itself on its side.
    Units: 1 = one box-width. x runs along the truck (cab at +x), y is up, z faces the viewer. */
 
@@ -256,7 +256,7 @@ function startYard({ canvas, button, links }) {
     const section = el.querySelector('section'), boxes = el.dataset.boxes.split(',').map(Number), alone = boxes.length === 1;
     const items = boxes.map((n) => ({ n, el: alone ? section : section.querySelector(CONTAINERS[n].href) }));
     const others = alone ? [] : [section.querySelector('h2'), ...section.querySelectorAll('.crate')].filter((x) => !items.some((item) => item.el === x));
-    return { el, section, anchor: el.querySelector('.anchor'), boxes, alone, items, others, top: 0, pinned: 0, on: 0, off: 0, whole: 0, land: 0, free: 0, out: false, at: 0, dressed: '' }; // out: has it left the truck? at: how far it has got, 0 to 1
+    return { el, section, anchor: el.querySelector('.anchor'), boxes, alone, items, others, pinned: 0, lift: 0, down: 0, land: 0, free: 0, at: 0, play: 1, by: 0, dressed: '' }; // at: how far its container has got, 0 to 1. play: the same, when it was opened from a link
   });
   const end = { el: document.querySelector('.contact'), top: 0 };
   let drawn = 0, onRoad = 0, atEnd = 0; // 0 to 1: how far the camera has moved to those views
@@ -275,11 +275,11 @@ function startYard({ canvas, button, links }) {
     views.road = view(stacked ? 0.94 : 0.56, 7.2, 0.48, 0.68, 0, height);
     views.end = view(stacked ? 0.8 : 0.4, stacked ? 9 : 8.6, stacked ? 0.5 : 0.76, 0.78, 0, height);
     hauls.forEach((haul) => {
-      // Scroll positions. pinned: it is in place, still behind the one before. whole: that one has gone, so it has the
-      // screen to itself. free: it starts to scroll. land: where links go. on and off: where it leaves the truck and goes back.
-      const box = measure(haul.el), pinned = box.top - bar, free = pinned + box.height - haul.section.offsetHeight, land = pinned + haul.anchor.offsetTop;
-      const whole = Math.max(pinned, land - (free - land) / 2), start = haul === hauls[0] ? 0.6 : 0.42;
-      Object.assign(haul, { top: box.top, pinned, whole, land, free, on: pinned + (whole - pinned) * start, off: pinned + (whole - pinned) * (start - 0.18) });
+      // Scroll positions. lift: its container leaves the truck. down: it has landed on the section, which is still on its
+      // way up the screen like the rest of the page. pinned: the section docks under the top bar. free: it moves on.
+      // land: where links go, between those two.
+      const box = measure(haul.el), pinned = box.top - bar, free = pinned + box.height - haul.section.offsetHeight;
+      Object.assign(haul, { pinned, free, land: pinned + haul.anchor.offsetTop, lift: pinned - height * (haul === hauls[0] ? 0.64 : 0.86), down: pinned - Math.max(70, height * 0.12) });
       haul.items.forEach((item) => {
         item.spot = haul.alone ? { x: 0, y: 0, w: width, h: height } : { x: item.el.offsetLeft, y: item.el.offsetTop, w: item.el.offsetWidth, h: item.el.offsetHeight };
       });
@@ -352,14 +352,14 @@ function startYard({ canvas, button, links }) {
   function visit(href) {
     const to = document.querySelector(href), haul = hauls.find(({ anchor, section }) => anchor === to || section.contains(to));
     const jump = (top) => {
+      stopWheel();
       scrollTo({ top, behavior: 'instant' });
       if (!still) curtain.animate({ opacity: [1, 0] }, { duration: 280, easing: 'ease-out' });
-      settle();
     };
     if (!haul) jump(to === end.el ? document.documentElement.scrollHeight : 0);
     else if (to !== haul.anchor && to.offsetTop + to.offsetHeight > height) jump(haul.free + to.offsetTop - 20); // a card further down
-    else if (haul.at >= 1 && scrollY > haul.on && scrollY < haul.free + haul.section.offsetHeight - innerHeight * 0.6) scrollTo({ top: haul.land, behavior: still ? 'instant' : 'smooth' }); // already here
-    else { jump(haul.land); if (!still) haul.at = 0; }
+    else if (scrollY > haul.down && scrollY < haul.free + haul.section.offsetHeight - innerHeight * 0.6) scrollTo({ top: haul.land, behavior: still ? 'instant' : 'smooth' }); // already here
+    else { jump(haul.land); if (!still) haul.play = 0; }
     wake();
     // The keyboard carries on from here too.
     const place = haul && to === haul.anchor ? haul.anchor : to;
@@ -378,11 +378,11 @@ function startYard({ canvas, button, links }) {
     if (location.hash !== link.hash) history.pushState(null, '', link.hash);
     visit(link.hash);
   }));
-  // Reached with the keyboard while the project before still covers it: go to it, after the browser's own scrolling.
+  // Reached with the keyboard while its container is still on the way: go to it, after the browser's own scrolling.
   let clicked = -1000;
   addEventListener('pointerdown', (event) => { clicked = event.timeStamp; }, true);
   hauls.forEach((haul) => haul.section.addEventListener('focusin', (event) => {
-    if (event.timeStamp - clicked > 500 && event.target.matches(':focus-visible') && scrollY < haul.whole) setTimeout(() => scrollTo({ top: haul.land, behavior: 'instant' }), 60);
+    if (event.timeStamp - clicked > 500 && event.target.matches(':focus-visible') && scrollY < haul.pinned) setTimeout(() => scrollTo({ top: haul.land, behavior: 'instant' }), 60);
   }));
   // The same containers for the keyboard: focusing a link lifts its container.
   CONTAINERS.forEach((box, n) => {
@@ -411,36 +411,44 @@ function startYard({ canvas, button, links }) {
     button.textContent = loaded ? 'Unload the truck' : 'Load the truck';
   });
 
-  /* ---------- Deliveries: the scroll position says which containers are out, and they fly there in their own time ----------
-     Nothing here ever moves the page. A project is pinned behind the one before it, so scrolling that one away uncovers
-     the yard, the container takes off partway, and by the time the screen is free the project is there. */
+  /* ---------- Deliveries: the scroll position alone says where every container is ----------
+     The page scrolls like any other. While a project comes up from the bottom of the window, its container flies from the
+     truck to wherever the project is at that moment, so stopping, turning back or rushing past always looks right.
+     Only a project opened from a link flies in by the clock, because the page jumps there. */
 
-  const FLIGHT = 0.95, RETURN = 0.6; // seconds
+  const LIFT = 1;
+  const FLIGHT = 0.8; // seconds, for a project opened from a link
   const foot = document.querySelector('.hero-foot');
   let travelled = 0;
-  // Between on and off it stays as it is, so small movements back and forth don't send it to and fro.
-  const isOut = ({ pinned, on, off, out }, y) => (still ? y >= pinned - 1 : y >= on || (y >= off && out));
+  const goalOf = ({ lift, down, pinned, play }) => (still ? Number(scrollY >= pinned - height) : Math.min(play, clamp01((scrollY - lift) / (down - lift))));
   function travel(dt) {
     hauls.forEach((haul) => {
-      haul.out = isOut(haul, scrollY);
-      const hidden = scrollY < haul.pinned || scrollY > haul.free + haul.section.offsetHeight;
-      haul.at = still || hidden ? Number(haul.out) : clamp01(haul.at + (haul.out ? dt / FLIGHT : -dt / RETURN));
+      haul.play = Math.min(1, haul.play + dt / FLIGHT);
+      haul.at = goalOf(haul);
     });
-    const { pinned, on } = hauls[0], from = Math.max(0, pinned) + (on - pinned) * 0.2;
-    onRoad = ease(clamp01((scrollY - from) / (on - from)));
+    const { lift, down } = hauls[0], from = Math.max(0, lift - height * 0.12);
+    onRoad = ease(clamp01((scrollY - from) / (lift + (down - lift) * 0.4 - from)));
     foot.style.opacity = 1 - onRoad;
     foot.style.visibility = onRoad === 1 ? 'hidden' : '';
     atEnd = Number(hauls[hauls.length - 1].at >= 1);
     aim();
   }
-  // After a jump, everything is where it belongs at once.
-  function settle() { hauls.forEach((haul) => { haul.out = isOut(haul, scrollY); haul.at = Number(haul.out); }); }
-  settle();
-  // Is any of the yard to be seen, or anything in the air?
-  const exposed = () => scrollY < hauls[0].pinned || scrollY > end.top - innerHeight
-    || hauls.some((haul) => haul.at !== Number(isOut(haul, scrollY)) || (haul.at < 1 && scrollY >= haul.pinned && scrollY < haul.whole));
-  // How far a section is from its place under the top bar. A container heads for where its section is right now.
-  const driftOf = ({ pinned, free }) => (scrollY < pinned ? pinned - scrollY : Math.min(0, free - scrollY));
+  travel(0);
+  // Is any of the yard to be seen, or is anything not where it belongs yet?
+  const exposed = () => scrollY > end.top - innerHeight || hauls.some((haul, i) => {
+    const seen = i ? hauls[i - 1].free + hauls[i - 1].section.offsetHeight - height - 60 : 0; // the one before starts to uncover it
+    return (scrollY >= seen && scrollY < haul.pinned + 80) || haul.at !== goalOf(haul) || haul.play < 1;
+  });
+  // How far below the top bar a section is right now. Its container heads there.
+  const topOf = ({ pinned, free }) => (scrollY < pinned ? pinned - scrollY : Math.min(0, free - scrollY));
+  // Under the top bar a section slows down to a stop and later sets off again just as gently. On a touch screen the page
+  // moves before this could, so there it simply docks.
+  const SOFT = matchMedia('(pointer: fine)').matches && !still ? 50 : 0;
+  const bend = (off) => Math.max(0, SOFT - Math.abs(off)) ** 2 / (4 * SOFT || 1);
+  function dock(haul) {
+    const by = bend(haul.pinned - scrollY) - bend(haul.free - scrollY);
+    if (by !== haul.by) { haul.by = by; haul.section.style.translate = by ? `0 ${by.toFixed(2)}px` : ''; }
+  }
   const flightOf = (n) => {
     const haul = hauls.find(({ boxes: own }) => own.includes(n)), order = haul.boxes.indexOf(n);
     return { haul, order, at: clamp01((haul.at - order * 0.05) / (1 - (haul.boxes.length - 1) * 0.05)) };
@@ -453,7 +461,7 @@ function startYard({ canvas, button, links }) {
   // Moves a container from the truck to the place its section or card has on the page, right in front of the viewer.
   function fly(mesh, { haul, order, at }) {
     const { size: [w, h, d] } = CONTAINERS[mesh.userData.n], item = haul.items[order], { spot } = item;
-    const drift = driftOf(haul), wide = camera.right - camera.left, tall = camera.top - camera.bottom;
+    const push = topOf(haul), wide = camera.right - camera.left, tall = camera.top - camera.bottom;
     const lift = ease(clamp01(at / 0.36)), near = ease(clamp01((at - 0.32) / 0.68));
     const across = spot.w / width * wide / (w - 0.03), down = spot.h / height * tall / (h - 0.02), deep = Math.min(across, down);
     stand.position.copy(mesh.position);
@@ -461,10 +469,10 @@ function startYard({ canvas, button, links }) {
     stand.updateWorldMatrix(true, false);
     stand.getWorldPosition(mesh.position);
     stand.getWorldQuaternion(mesh.quaternion);
-    mesh.position.y += lift * 1.35;
+    mesh.position.y += lift * LIFT;
     goal.copy(camera.position)
       .addScaledVector(side, camera.left + (spot.x + spot.w / 2) / width * wide)
-      .addScaledVector(above, camera.top - (spot.y + drift + spot.h / 2) / height * tall)
+      .addScaledVector(above, camera.top - (spot.y + push + spot.h / 2) / height * tall)
       .addScaledVector(ahead, -(d * deep / 2 + 1 + order * 2.5));
     mesh.position.lerp(goal, near);
     mesh.quaternion.slerp(camera.quaternion, near);
@@ -493,7 +501,7 @@ function startYard({ canvas, button, links }) {
       if (alone) wear(section, away); else { section.style.background = state === 'away' ? 'none' : ''; section.style.boxShadow = state === 'away' ? 'none' : ''; [...items.map(({ el }) => el), ...others].forEach((el) => wear(el, away)); }
       return;
     }
-    const drift = driftOf(haul);
+    const drift = topOf(haul);
     items.forEach(({ el, spot, near = 0, face: [a, b, c] = [[0, 0], [0, 0], [0, 0]] }) => {
       const across = [(b[0] - a[0]) / spot.w, (b[1] - a[1]) / spot.w], down = [(c[0] - a[0]) / spot.h, (c[1] - a[1]) / spot.h];
       wear(el, {
@@ -547,7 +555,7 @@ function startYard({ canvas, button, links }) {
       const { position, rotation, scale } = poseOf(s.n, s.t, clock), flight = flightOf(s.n);
       // When the container below leaves, the one on top is held up and then set down in its place.
       const under = CONTAINERS[s.n].on === undefined ? 0 : flightOf(CONTAINERS[s.n].on).at;
-      if (under && s.t === 1) position[1] += 1.85 * ease(clamp01(under / 0.36)) - (1.85 + CONTAINERS[s.n].at[1]) * ease(clamp01((under - 0.45) / 0.3));
+      if (under && s.t === 1) position[1] += 1.45 * ease(clamp01(under / 0.36)) - (1.45 + CONTAINERS[s.n].at[1]) * ease(clamp01((under - 0.45) / 0.3));
       if (Boolean(flight.at) !== s.flight) {
         s.flight = Boolean(flight.at);
         (s.flight ? scene : body).add(mesh);
@@ -603,7 +611,7 @@ function startYard({ canvas, button, links }) {
     resize();
   }
   function tune(ms) {
-    if (ms > 200) return;
+    if (!ms || ms > 200) return;
     average += (ms - average) * 0.08;
     since += 1;
     if (settled || since < 45) return;
@@ -620,23 +628,83 @@ function startYard({ canvas, button, links }) {
     }
   }
 
+  /* ---------- The wheel ----------
+     A notched wheel moves a page in steps, and the containers would fly in steps with it. This blends the steps into one
+     movement of the same length. It never adds any scrolling of its own, and trackpads, touch and keys are left alone. */
+
+  const PULL = 17; // how quickly the page closes in on where the wheel has sent it
+  let goalY = 0, pageY = 0, pace = 0, gliding = false, fine = -1000;
+  function stopWheel() { gliding = false; pace = 0; }
+  // A spring without bounce. It keeps its speed when the goal moves on, so turn after turn blends together.
+  function glide(dt) {
+    if (Math.abs(scrollY - pageY) > 3) { stopWheel(); return; } // something else has scrolled the page: let it
+    const off = pageY - goalY, push = pace + PULL * off, fade = Math.exp(-PULL * dt);
+    pageY = goalY + (off + push * dt) * fade;
+    pace = (pace - PULL * push * dt) * fade;
+    const there = Math.abs(pageY - goalY) < 0.5 && Math.abs(pace) < 12;
+    if (there) pageY = goalY;
+    scrollTo({ top: pageY, behavior: 'instant' });
+    if (there) stopWheel();
+  }
+  // Is the pointer over something that can still scroll this way by itself?
+  function scrollsInside(target, toEnd) {
+    for (let el = target; el && el.nodeType === 1 && el !== document.documentElement; el = el.parentElement) {
+      const room = el.scrollHeight - el.clientHeight;
+      if (room < 2 || (toEnd ? el.scrollTop > room - 2 : el.scrollTop < 1)) continue;
+      const root = el === el.ownerDocument.documentElement, { overflowY } = el.ownerDocument.defaultView.getComputedStyle(el);
+      if (/auto|scroll/.test(overflowY) || (root && overflowY !== 'hidden')) return true;
+    }
+    return false;
+  }
+  function onWheel(event) {
+    const { deltaMode } = event, notched = deltaMode === 1 || Math.abs(event.wheelDeltaY) % 120 === 0;
+    let turn = event.deltaY * (deltaMode === 1 ? 33 : 1);
+    if (!turn || deltaMode === 2 || event.ctrlKey || event.shiftKey || event.defaultPrevented || !event.cancelable) return;
+    // A trackpad starts with small steps and keeps them coming. It is smooth already.
+    const now = performance.now();
+    if (!notched && (Math.abs(turn) < 40 || now - fine < 200)) { fine = now; stopWheel(); return; }
+    if (scrollsInside(event.target, turn > 0)) return;
+    event.preventDefault();
+    // On a scaled display a turn of the wheel arrives as less than the usual 100 pixels, and the page would seem slow.
+    turn = Math.sign(turn) * Math.max(Math.abs(turn), Math.min(100, Math.abs(turn) * devicePixelRatio));
+    if (!gliding) { pageY = goalY = scrollY; pace = 0; gliding = true; }
+    goalY = Math.max(0, Math.min(document.documentElement.scrollHeight - innerHeight, goalY + turn));
+    wake();
+  }
+  if (!still) {
+    addEventListener('wheel', onWheel, { passive: false });
+    ['keydown', 'pointerdown', 'touchstart'].forEach((type) => addEventListener(type, stopWheel, { passive: true, capture: true }));
+    // The apps from this site pass their wheel on. LogiQuery is another site, so the browser handles it there.
+    document.querySelectorAll('iframe').forEach((app) => {
+      const listen = () => { try { app.contentWindow.addEventListener('wheel', onWheel, { passive: false }); } catch { /* another site */ } };
+      app.addEventListener('load', listen);
+      listen();
+    });
+  }
+
   let running = false, last = 0;
   function frame(now) {
-    if (document.hidden) { running = false; return; }
+    if (document.hidden) { running = false; stopWheel(); return; }
     const ms = now - last;
     last = now;
-    tune(ms);
-    update(Math.min(ms / 1000, 1 / 20));
-    renderer.render(scene, camera);
-    // Only drawn while some of the yard is on screen.
-    running = exposed();
+    // The page first, then the containers, so both are drawn for the same position.
+    if (gliding) glide(Math.min(ms / 1000, 1 / 20) || 1 / 120);
+    hauls.forEach(dock);
+    const shown = exposed();
+    if (shown) {
+      tune(ms);
+      update(Math.min(ms / 1000, 1 / 20));
+      renderer.render(scene, camera);
+    }
+    running = shown || gliding; // the yard is only drawn while some of it is on screen
     if (running) requestAnimationFrame(frame);
   }
   function wake() {
-    if (running || document.hidden || !exposed()) return;
+    if (!running) hauls.forEach(dock);
+    if (running || document.hidden || !(gliding || exposed())) return;
     running = true;
     returning = clock > 3;
-    requestAnimationFrame((now) => { last = now; requestAnimationFrame(frame); });
+    requestAnimationFrame((now) => { last = now; frame(now); });
   }
   addEventListener('scroll', wake, { passive: true });
   addEventListener('resize', wake);

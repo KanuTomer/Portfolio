@@ -47,15 +47,24 @@ const BANDS = [400, 1000, 2500, 6300, 16000]; // then Clear Bass
 const EQ_RANGE = 10;
 
 // The music. To change it, replace music.mp3 in this folder with any other MP3 of the same name.
-const TRACK = 'music.mp3';
+// Opened straight from the folder, browsers let a page play a file but not change how it sounds, so there the EQ works
+// on the published copy of the song. Without a connection, the file plays as it is.
+const TRACK = 'music.mp3', LOCAL = location.protocol === 'file:', PUBLISHED = 'https://kanutomer.github.io/Portfolio/';
 
 function createPlayer(gains, onMissing) {
-  const track = new Audio(TRACK);
+  const track = new Audio();
+  if (LOCAL) track.crossOrigin = 'anonymous';
+  track.src = LOCAL ? PUBLISHED + TRACK : TRACK;
   track.loop = true;
-  track.addEventListener('error', onMissing);
-  const play = () => track.play().catch(() => {}); // stopped before it began, or missing (handled above)
-  // When the page is opened straight from the folder, browsers don't let it touch a file's sound: it plays without the EQ.
-  if (location.protocol === 'file:') return { setBand() {}, start: play, stop: () => track.pause() };
+  let plain = null, on = false; // plain: the file itself, without the EQ
+  track.addEventListener('error', () => {
+    if (!LOCAL) { onMissing(); return; }
+    plain = new Audio(TRACK);
+    plain.loop = true;
+    plain.addEventListener('error', onMissing);
+    if (on) play();
+  });
+  const play = () => (plain || track).play().catch(() => {}); // stopped before it began, or missing (handled above)
 
   const audio = new (window.AudioContext || window.webkitAudioContext)();
   const source = new MediaElementAudioSourceNode(audio, { mediaElement: track });
@@ -70,15 +79,18 @@ function createPlayer(gains, onMissing) {
   let pause = 0;
 
   return {
-    analyser,
+    get analyser() { return plain ? null : analyser; },
     setBand: (i, gain) => filters[i].gain.setTargetAtTime(gain, audio.currentTime, 0.03),
     start() {
       clearTimeout(pause);
+      on = true;
       audio.resume();
       play();
       out.gain.setTargetAtTime(0.9, audio.currentTime, 0.03);
     },
     stop() {
+      on = false;
+      plain?.pause();
       out.gain.setTargetAtTime(0, audio.currentTime, 0.04);
       pause = setTimeout(() => { track.pause(); audio.suspend(); }, 250);
     },

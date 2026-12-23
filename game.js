@@ -32,7 +32,8 @@ function routingGame() {
       if (!c) {
         make('path', { d: 'M-36 34V-10L0 -38L36 -10V34Z' }, g);
         make('path', { d: 'M-18 34V4H18V34', class: 'door' }, g);
-        make('text', { y: 68 }, g).textContent = 'Depot';
+        make('rect', { x: -50, y: 40, width: 100, height: 38, rx: 6, class: 'plate' }, g);
+        make('text', { y: 69 }, g).textContent = 'Depot';
         return { g };
       }
       Object.entries({ role: 'button', tabindex: 0 }).forEach(([k, v]) => g.setAttribute(k, v));
