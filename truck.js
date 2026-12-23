@@ -4,6 +4,8 @@
 
 const INK = '#1A1433';
 const YELLOW = '#FFC928';
+// Only a fresh visit goes to the project in the address. After a reload or Back, the browser returns to where you were.
+const FRESH = !['reload', 'back_forward'].includes(performance.getEntriesByType('navigation')[0]?.type);
 
 // at = [along, up, across] corner inside the 5 x 2 bed, size = [length, height, depth].
 // on = the container this one rests on, so the two rise together.
@@ -272,12 +274,14 @@ function startYard({ canvas, button, links }) {
     width = canvas.clientWidth;
     height = canvas.clientHeight;
     if (!width || !height) return;
-    const stacked = matchMedia('(max-width: 760px)').matches, bar = innerHeight - height;
+    const stacked = matchMedia('(max-width: 760px), (max-width: 860px) and (orientation: portrait)').matches, bar = innerHeight - height;
+    const tablet = width > 600; // more air above the truck, so its containers don't fly in over the text
+    const narrow = width < 900; // beside the text, a smaller truck keeps clear of it
     const measure = (el) => { const box = el.getBoundingClientRect(); return { top: box.top + scrollY, height: box.height }; };
     // share: how much of the width the truck takes. cx and cy: where it stands in the space it is given.
     const view = (share, room, cx, cy, top, space) => ({ across: Math.max(7.4 / share, room * (width / space)), cx, cy: (top + cy * space) / height });
     const hero = measure(stacked ? space : heroBox);
-    views.hero = stacked ? view(0.94, 6.4, 0.5, 0.73, hero.top - bar, hero.height) : view(0.58, 6.2, 0.68, 0.68, hero.top - bar, hero.height);
+    views.hero = stacked ? view(0.94, tablet ? 8.2 : 6.4, 0.5, tablet ? 0.8 : 0.73, hero.top - bar, hero.height) : view(narrow ? 0.52 : 0.58, 6.2, narrow ? 0.705 : 0.68, 0.68, hero.top - bar, hero.height);
     views.road = view(stacked ? 0.94 : 0.56, 7.2, 0.48, 0.68, 0, height);
     views.end = view(stacked ? 0.8 : 0.4, stacked ? 9 : 8.6, stacked ? 0.5 : 0.76, 0.78, 0, height);
     hauls.forEach((haul) => {
@@ -390,7 +394,7 @@ function startYard({ canvas, button, links }) {
   let clicked = -1000;
   addEventListener('pointerdown', (event) => { clicked = event.timeStamp; }, true);
   hauls.forEach((haul) => haul.section.addEventListener('focusin', (event) => {
-    if (event.timeStamp - clicked > 500 && event.target.matches(':focus-visible') && scrollY < haul.pinned) setTimeout(() => scrollTo({ top: haul.land, behavior: 'instant' }), 60);
+    if (event.timeStamp - clicked > 500 && event.target.matches(':focus-visible')) setTimeout(() => { if (scrollY < haul.land) scrollTo({ top: haul.land, behavior: 'instant' }); }, 60);
   }));
   // The same containers for the keyboard: focusing a link lifts its container.
   CONTAINERS.forEach((box, n) => {
@@ -674,9 +678,10 @@ function startYard({ canvas, button, links }) {
     const { deltaMode } = event, notched = deltaMode === 1 || Math.abs(event.wheelDeltaY) % 120 === 0;
     let turn = event.deltaY * (deltaMode === 1 ? 33 : 1);
     if (!turn || deltaMode === 2 || event.ctrlKey || event.shiftKey || event.defaultPrevented || !event.cancelable) return;
-    // A trackpad starts with small steps and keeps them coming. It is smooth already.
+    // A trackpad starts with small steps and keeps them coming. It is smooth already. One of its steps can happen to be
+    // as long as a notch, so for a moment after a small one they all count as the trackpad's.
     const now = performance.now();
-    if (!notched && (Math.abs(turn) < 40 || now - fine < 200)) { fine = now; stopWheel(); return; }
+    if (now - fine < 200 || (!notched && Math.abs(turn) < 40)) { if (!notched) fine = now; stopWheel(); return; }
     if (scrollsInside(event.target, turn > 0)) return;
     event.preventDefault();
     // On a scaled display a turn of the wheel arrives as less than the usual 100 pixels, and the page would seem slow.
@@ -723,7 +728,7 @@ function startYard({ canvas, button, links }) {
   addEventListener('scroll', wake, { passive: true });
   addEventListener('resize', wake);
   document.addEventListener('visibilitychange', wake);
-  if (hauls.some(({ items, alone }) => !alone && items.some(({ el }) => `#${el.id}` === location.hash))) visit(location.hash);
+  if (FRESH && hauls.some(({ items, alone }) => !alone && items.some(({ el }) => `#${el.id}` === location.hash))) visit(location.hash);
   document.documentElement.classList.add('yard-open');
   wake();
 }

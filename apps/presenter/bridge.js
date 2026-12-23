@@ -119,7 +119,7 @@ function findNotes(question) {
     stage('retrieving', 'typed'); await wait(350);
     if (!cancelled) { stage('generating', 'typed'); await wait(450); }
     idle();
-    setTimeout(() => { holding = false; sendHeight(); }, 150);
+    setTimeout(() => { holding = false; sendHeight(); typeNext(); }, 150);
     if (cancelled) return { ok: false, error: { code: 'cancelled', message: 'Cancelled.', retryable: true } };
     const about = ABOUT.find((note) => note.ask.test(question));
     const found = about ? [{ name: 'This page', at: 'Portfolio', ...about }] : findNotes(question), best = found[0] || NONE;
@@ -155,15 +155,30 @@ function findNotes(question) {
     onStatus: on('status'), onTranscriptDraft: on('draft'), onPresenterCommand: on('command'),
   }, { get: (known, name) => known[name] ?? (String(name).startsWith('on') ? nothing : async () => undefined) });
 
-  // A question from the portfolio page is typed into the app's own box and sent.
-  addEventListener('message', async (event) => {
-    if (event.source !== parent || typeof event.data?.ask !== 'string' || status.operation !== 'idle') return;
+  // A question from the portfolio page is typed into the app's own box and sent. One that comes while the app is still
+  // starting or answering waits its turn. Only the latest is kept.
+  let next = '', started = false, typing = false;
+  async function typeNext() {
     const box = document.querySelector('.question-box textarea');
-    if (!box) return;
-    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(box, event.data.ask);
+    if (!next || !box || !started || typing || holding || status.operation !== 'idle') return;
+    typing = true;
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(box, next);
+    next = '';
     box.dispatchEvent(new Event('input', { bubbles: true }));
     await wait(60);
     fire('command', 'send');
+    await wait(200);
+    typing = false;
+    typeNext();
+  }
+  addEventListener('message', (event) => {
+    if (event.source !== parent || typeof event.data?.ask !== 'string' || ['listening', 'transcribing'].includes(status.operation)) return;
+    next = event.data.ask;
+    typeNext();
   });
-  addEventListener('load', () => setTimeout(presenterStyle, 150));
+  if (parent !== window) parent.postMessage({ from: 'presenter', ready: true }, '*');
+  addEventListener('load', () => setTimeout(() => {
+    presenterStyle();
+    setTimeout(() => { started = true; typeNext(); }, 100);
+  }, 150));
 })();

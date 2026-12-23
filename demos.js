@@ -94,6 +94,7 @@ function createPlayer(gains, onMissing) {
       out.gain.setTargetAtTime(0, audio.currentTime, 0.04);
       pause = setTimeout(() => { track.pause(); audio.suspend(); }, 250);
     },
+    close() { clearTimeout(pause); audio.close(); },
   };
 }
 
@@ -139,8 +140,9 @@ function bandwaveApp() {
     if (on) {
       player ||= createPlayer(gains, () => {
         setPlaying(false);
-        button.textContent = 'Music file missing';
-        button.disabled = true;
+        player?.close();
+        player = null; // the next press starts afresh
+        button.textContent = 'Couldn’t load. Try again';
       });
       gains.forEach((g, i) => player.setBand(i, g));
       player.start();
@@ -162,11 +164,11 @@ function presenterApp() {
   const app = byId('presenter-app'), frame = app.querySelector('iframe');
   const desk = app.querySelector('.desk'), box = desk.querySelector('.scaled');
   const TALLEST = 540; // room for the longest answer, so the scale never changes between questions
-  let height = 221;
+  let height = 221, ready = false, early = '';
   function fit() {
     const space = getComputedStyle(desk);
     const w = desk.clientWidth - 2 * parseFloat(space.paddingLeft), h = desk.clientHeight - 2 * parseFloat(space.paddingTop);
-    const width = isPhone() ? 460 : 760;
+    const width = isPhone() ? 370 : 760;
     const scale = isPhone() ? Math.min(1, w / width) : Math.min(LARGEST, w / width, h / TALLEST);
     box.style.width = `${width * scale}px`;
     box.style.height = `${height * scale}px`;
@@ -181,11 +183,17 @@ function presenterApp() {
   // The desktop app resizes its window to fit the answer; this does the same.
   addEventListener('message', (event) => {
     if (event.source !== frame.contentWindow || event.data?.from !== 'presenter') return;
+    if (event.data.ready) { ready = true; if (early) ask(early); return; }
     height = Math.max(180, Math.min(900, Number(event.data.height) || 0));
     fit();
   });
+  const ask = (question) => frame.contentWindow.postMessage({ ask: question }, '*');
   app.querySelectorAll('.chips button').forEach((button) => {
-    button.addEventListener('click', () => frame.contentWindow.postMessage({ ask: button.textContent }, '*'));
+    button.addEventListener('click', () => {
+      frame.loading = 'eager';
+      ask(button.textContent);
+      if (!ready) early = button.textContent; // nobody may be there to hear it yet, so it is asked again then
+    });
   });
 }
 
@@ -230,7 +238,7 @@ function loadReplay() {
 
 // The windows above change height as they are fitted, so a link straight to a section is lined up again.
 addEventListener('load', () => {
-  if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'instant' });
+  if (FRESH && location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'instant' });
 });
 
 /* ---------- Apps load before they are needed ---------- */

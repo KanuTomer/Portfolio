@@ -12,7 +12,7 @@ function routingGame() {
   const km = (units) => `${Math.round(units / 10).toLocaleString('en')} km`; // the map is 100 km across
   const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-  let problem, plan, history, view, answer, mine, chosen, picked = false, solving = 0, hovered = 0, note = '', full = false;
+  let problem, plan, history, view, answer, mine, chosen, picked = false, solving = 0, turns = 0, hovered = 0, note = '', full = false;
 
   /* ---------- The map ---------- */
 
@@ -59,6 +59,7 @@ function routingGame() {
 
   function drawLines() {
     const all = routes(), open = view === 'plan' && plan.count ? all.length - 1 : -1;
+    svg.setAttribute('aria-hidden', !guide.hidden); // behind the guide, the customers are out of reach
     layers.lines.replaceChildren();
     all.forEach((route, i) => {
       const d = `M${points(route, i !== open).map((p) => `${p.x} ${p.y}`).join('L')}`;
@@ -71,6 +72,7 @@ function routingGame() {
     const own = new Map((all[chosen] || []).map((s, i) => [s.c, colour(i)]));
     dots.forEach((dot, c) => {
       if (!c) return;
+      dot.g.setAttribute('tabindex', guide.hidden ? 0 : -1);
       dot.g.style.setProperty('--s', own.get(c) || 'var(--ink)');
       dot.g.style.setProperty('--t', ['#4CC9FF', '#FF9CCB', '#B8F03C', '#FFFFFF'].includes(own.get(c)) ? 'var(--ink)' : '#fff');
       const total = problem.own[c].length, waiting = view === 'plan' ? plan.left[c].length : total, planning = view === 'plan';
@@ -110,8 +112,8 @@ function routingGame() {
   function say(text) {
     if (!text) {
       if (view === 'plan') {
-        text = !guide.hidden ? 'You against my neural network, on the same map.' : note || 'Click any customer to send out truck 1.';
-      } else if (view === 'mine') text = 'This is your plan. Click a route to see what was in that truck.';
+        text = !guide.hidden ? 'You against my neural network, on the same map.' : note || 'Pick any customer to send out truck 1.';
+      } else if (view === 'mine') text = 'This is your plan. Pick a route to see what was in that truck.';
       else text = answer ? verdict() : 'The network is planning on your device…';
     }
     if (status.textContent !== text) status.textContent = text;
@@ -131,6 +133,7 @@ function routingGame() {
     buttons.home.disabled = !plan.count;
     buttons.home.classList.toggle('nudge', planning && full);
     buttons.solve.hidden = Boolean(solving);
+    buttons.solve.disabled = !guide.hidden; // the guide has its own two ways to begin
     buttons.solve.textContent = planning ? 'Let the network plan' : mine ? 'Try this map again' : 'Plan it myself';
     buttons.help.setAttribute('aria-expanded', !guide.hidden);
     tabs.hidden = planning || !mine || !answer;
@@ -138,10 +141,10 @@ function routingGame() {
     const you = mine || (plan.trucks.length ? { distance: plan.distance, routes: plan.trucks } : null);
     const served = planning && plan.trucks.length ? `, ${problem.sites.length - 1 - plan.waiting} of ${problem.sites.length - 1} served` : '';
     const cell = (who, result, note, more = '') => `<div><dt>${who}</dt><dd>${result ? `<b>${km(result.distance)}</b> ${plural(result.routes.length, 'truck')}${more}` : `<b>–</b> ${note}`}</dd></div>`;
-    score.innerHTML = cell('Your total', you, 'not started', served) + cell('Network’s total', answer, solving ? 'planning…' : 'plays after you');
+    score.innerHTML = cell('You', you, 'not started', served) + cell('Network', answer, solving ? 'planning…' : 'plays after you');
     const route = chosen >= 0 ? all[chosen] : null, ids = route ? route.flatMap((s) => s.boxes) : [];
     const load = ids.reduce((sum, b) => sum + problem.boxes[b].v, 0) / (Routing.TRUCK[0] * Routing.TRUCK[1] * Routing.TRUCK[2]);
-    info.innerHTML = route ? `<i style="background:${colour(chosen)}"></i>Truck ${chosen + 1}: ${boxes(ids.length)}, ${Math.round(load * 100)}% full` : planning ? `Truck ${plan.trucks.length + 1} is empty` : 'Click a route to see its truck';
+    info.innerHTML = route ? `<i style="background:${colour(chosen)}"></i>Truck ${chosen + 1}: ${boxes(ids.length)}, ${Math.round(load * 100)}% full` : planning ? (plan.waiting ? `Truck ${plan.trucks.length + 1} is empty` : 'Everything is delivered') : 'Pick a route to see its truck';
     find('gauge').style.setProperty('--full', `${Math.round(load * 100)}%`);
     truck.show(ids, route);
     drawLines();
@@ -164,7 +167,7 @@ function routingGame() {
     const left = plan.left[c].length, name = `Truck ${plan.trucks.length}`, fresh = before && plan.trucks.length > before;
     full = plan.waiting > 0 && !problem.sites.some((_, i) => i && Routing.canVisit(plan, i) && Routing.part(plan, i).length);
     note = left ? `Only ${waiting - left} of ${waiting} boxes fitted. ${full ? `${name} is full, so send a new truck.` : 'A new truck can bring the rest.'}`
-      : `${fresh ? `${name} set off and` : name} took all ${boxes(waiting)}. ${full ? 'It is full now, so send a new truck.' : 'Click the next customer. Nearby ones keep the route short.'}`;
+      : `${fresh ? `${name} set off and` : name} took all ${boxes(waiting)}. ${full ? 'It is full now, so send a new truck.' : 'Pick the next customer. Nearby ones keep the route short.'}`;
     if (!plan.waiting) {
       mine = { routes: plan.trucks, distance: plan.distance };
       if (hovered) hovered = 0;
@@ -182,15 +185,17 @@ function routingGame() {
   }
   const warm = () => Routing.load(NETWORK).catch(() => {});
 
-  // Asks the network. A newer question replaces an older one.
+  // Asks the network. A newer question replaces an older one, so each has its own number.
   async function ask({ quiet = false } = {}) {
-    const turn = ++solving;
+    const turn = solving = ++turns;
     if (!quiet) { answer = null; view = 'network'; chosen = -1; stopFleet(); refresh(); }
     try {
       await Routing.load(NETWORK);
     } catch {
+      if (turn !== solving) return;
       solving = 0;
-      say('The network could not be loaded. Check your connection and try again.');
+      note = 'The network could not be loaded. Check your connection and try again.';
+      show('plan'); // where its button is
       return;
     }
     if (turn !== solving) return;
@@ -210,6 +215,7 @@ function routingGame() {
   }
   function newMap() {
     solving = 0;
+    clearTimeout(later);
     problem = Routing.random();
     plan = Routing.start(problem);
     history = []; answer = mine = null; view = 'plan'; chosen = -1; picked = false; note = ''; full = false;
@@ -222,6 +228,7 @@ function routingGame() {
   buttons.undo.addEventListener('click', () => {
     if (!history.length) return;
     ({ plan, note, full } = history.pop());
+    mine = null; // it was finished, but the network never got to answer
     chosen = plan.count ? plan.trucks.length - 1 : -1;
     refresh();
   });
@@ -230,7 +237,7 @@ function routingGame() {
     Routing.step(plan, 0);
     chosen = -1;
     full = false;
-    note = `Truck ${plan.trucks.length} drives home. Click the first customer for truck ${plan.trucks.length + 1}.`;
+    note = `Truck ${plan.trucks.length} drives home. Pick the first customer for truck ${plan.trucks.length + 1}.`;
     refresh();
   });
   const explain = (on) => { guide.hidden = !on; refresh(); };
@@ -240,11 +247,12 @@ function routingGame() {
   // From the results back to planning: a finished map starts again, an unfinished plan carries on.
   function back() {
     solving = 0;
+    clearTimeout(later);
     layers.tries.replaceChildren();
     if (mine) { plan = Routing.start(problem); history = []; answer = mine = null; note = ''; full = false; }
     show('plan');
   }
-  buttons.solve.addEventListener('click', () => { if (view === 'plan') { guide.hidden = true; ask(); } else back(); });
+  buttons.solve.addEventListener('click', () => { if (view === 'plan') ask(); else back(); });
   buttons.new.addEventListener('click', newMap);
   tabs.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { if (view !== b.dataset.view) show(b.dataset.view); }));
 

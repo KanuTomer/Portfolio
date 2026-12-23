@@ -38,12 +38,17 @@
     if (!response.ok) return;
     const { stage } = await response.json();
     const text = el.querySelector('.status-text');
-    if (stage === 'RUNNING') {
+    if (stage.startsWith('RUNNING')) {
       el.dataset.stage = 'awake';
       text.textContent = 'The demo is running right now.';
     } else if (stage === 'SLEEPING') {
       el.dataset.stage = 'asleep';
       text.textContent = 'The demo is asleep. Opening it takes about a minute.';
+    } else if (['BUILDING', 'APP_STARTING'].includes(stage)) {
+      el.dataset.stage = 'asleep';
+      text.textContent = 'The demo is starting. Give it a minute.';
+    } else {
+      text.textContent = 'The demo is offline right now.';
     }
   } catch {
     // Offline or blocked: the plain label in the HTML is still true.
